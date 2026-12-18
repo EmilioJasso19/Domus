@@ -1,23 +1,11 @@
 import { useCallback } from "react";
-import { ActivityIndicator, Pressable, Text, View } from "react-native";
+import { ActivityIndicator, Text, View } from "react-native";
 import { Swipeable } from "react-native-gesture-handler";
 
+import { Avatar } from "@/components/ui/avatar";
+import { Pressable } from "@/components/ui/pressable";
+import { BLUE, brutalBox, ERROR, FILLS, INK, OUTLINE, SURFACE } from "@/constants/colors";
 import { HouseholdMember } from "@/constants/types";
-
-const avatarColors = [
-	{ background: "#E0E7FF", text: "#1E3A8A" },
-	{ background: "#FEE2E2", text: "#7F1D1D" },
-	{ background: "#DCFCE7", text: "#14532D" },
-	{ background: "#FEF3C7", text: "#78350F" },
-];
-
-const itemShadow = {
-	shadowColor: "#111827",
-	shadowOffset: { width: 0, height: 3 },
-	shadowOpacity: 0.04,
-	shadowRadius: 10,
-	elevation: 1,
-};
 
 type FamilyMembersSectionProps = {
 	members: HouseholdMember[];
@@ -38,39 +26,62 @@ export function FamilyMembersSection({
 }: FamilyMembersSectionProps) {
 	return (
 		<View>
-			<Text className="mb-4 text-2xl font-nunito-extrabold text-gray-900">
-				Integrantes
-			</Text>
+			<View className="mb-3 flex-row items-baseline justify-between">
+				<Text
+					className="text-2xl font-nunito-black text-ink"
+					accessibilityRole="header"
+				>
+					Integrantes
+				</Text>
+				{!isLoading && members.length > 0 ? (
+					<Text className="text-sm font-nunito-bold text-ink-soft">
+						{members.length} {members.length === 1 ? "persona" : "personas"}
+					</Text>
+				) : null}
+			</View>
 
 			{isLoading ? (
-				<View className="items-center rounded-3xl bg-white p-6">
-					<ActivityIndicator color="#3A63FA" />
+				<View className="items-center rounded-3xl py-8" style={brutalBox({ offset: 0 })}>
+					<ActivityIndicator color={BLUE} />
 				</View>
 			) : members.length === 0 ? (
-				<View className="rounded-3xl bg-white p-6">
-					<Text className="text-center text-base font-nunito text-gray-500">
+				<View className="rounded-3xl p-6" style={brutalBox({ offset: 0 })}>
+					<Text className="text-center text-[15px] font-nunito-semibold text-ink-soft">
 						Todavía no hay integrantes para mostrar.
 					</Text>
 				</View>
 			) : (
-				<View className="gap-3">
+				<View
+					className="overflow-hidden rounded-[28px]"
+					style={brutalBox({ offset: 4 })}
+				>
 					{members.map((member, index) => {
 						const isCurrentUser = member.user_id === currentUserId;
 						return (
-							<MemberRow
+							<View
 								key={member.user_id}
-								member={member}
-								index={index}
-								isCurrentUser={isCurrentUser}
-								canToggle={isOwner}
-								onToggleRole={onToggleRole}
-								canSwipe={isOwner && !member.is_creator && !isCurrentUser}
-								onExpel={onExpel}
-							/>
+								style={index > 0 ? { borderTopWidth: 2, borderTopColor: OUTLINE, borderStyle: "dashed" } : undefined}
+							>
+								<MemberRow
+									member={member}
+									index={index}
+									isCurrentUser={isCurrentUser}
+									canToggle={isOwner}
+									onToggleRole={onToggleRole}
+									canSwipe={isOwner && !member.is_creator && !isCurrentUser}
+									onExpel={onExpel}
+								/>
+							</View>
 						);
 					})}
 				</View>
 			)}
+
+			{isOwner && members.length > 1 ? (
+				<Text className="mt-2 px-1 text-[13px] font-nunito-semibold text-ink-muted">
+					Toca un rol para cambiarlo · Desliza a la izquierda para expulsar
+				</Text>
+			) : null}
 		</View>
 	);
 }
@@ -92,90 +103,85 @@ function MemberRow({
 	canSwipe: boolean;
 	onExpel: (userId: string, displayName: string) => void;
 }) {
-	const palette = avatarColors[index % avatarColors.length];
 	const displayName = getDisplayName(member);
 	const roleLabel = getRoleLabel(member.role);
+	const isAdmin = member.role.toUpperCase() === "OWNER";
+	const roleBg = isAdmin ? FILLS.sky : SURFACE;
 
 	const renderRightActions = useCallback(() => {
 		if (!canSwipe) return null;
 		return (
-			<View className="ml-3 justify-center">
-				<Pressable
-					onPress={() => onExpel(member.user_id, displayName)}
-					className="h-full w-20 items-center justify-center rounded-3xl bg-red-500"
-					accessibilityRole="button"
-					accessibilityLabel={`Expulsar a ${displayName}`}
-				>
-					<Text className="text-sm font-nunito-bold text-white">Expulsar</Text>
-				</Pressable>
-			</View>
+			<Pressable
+				onPress={() => onExpel(member.user_id, displayName)}
+				className="w-24 items-center justify-center"
+				style={{ backgroundColor: ERROR }}
+				accessibilityRole="button"
+				accessibilityLabel={`Expulsar a ${displayName}`}
+			>
+				<Text className="text-sm font-nunito-extrabold text-white">Expulsar</Text>
+			</Pressable>
 		);
 	}, [canSwipe, member.user_id, displayName, onExpel]);
 
-	const card = (
+	const roleChip = (
+		<Text className="text-[13px] font-nunito-black" style={{ color: INK }}>
+			{roleLabel}
+		</Text>
+	);
+
+	const row = (
 		<View
-			className="min-h-[88px] flex-row items-center gap-4 rounded-3xl bg-white px-5 py-4"
-			style={itemShadow}
+			className="min-h-[76px] flex-row items-center gap-3.5 px-4 py-3"
+			style={{ backgroundColor: SURFACE }}
 		>
-			<View
-				className="h-14 w-14 items-center justify-center rounded-full"
-				style={{ backgroundColor: palette.background }}
-			>
-				<Text
-					className="text-xl font-nunito-extrabold"
-					style={{ color: palette.text }}
-				>
-					{getInitials(member)}
-				</Text>
-				{isCurrentUser ? (
-					<View
-						className="absolute bottom-0 right-0 h-4 w-4 rounded-full border-2 border-white"
-						style={{ backgroundColor: "#1A7330" }}
-					/>
-				) : null}
-			</View>
+			<Avatar
+				initials={getInitials(member)}
+				colorIndex={index}
+				size={48}
+				showPresence={isCurrentUser}
+			/>
 
 			<View className="min-w-0 flex-1">
-				<Text
-					className="text-lg font-nunito-bold text-gray-900"
-					numberOfLines={1}
-				>
+				<Text className="text-base font-nunito-extrabold text-ink" numberOfLines={1}>
 					{displayName}
 				</Text>
 				{isCurrentUser ? (
-					<Text className="text-base font-nunito text-gray-500">Activo hoy</Text>
+					<Text className="text-sm font-nunito-semibold text-ink-soft">Tú · Activo hoy</Text>
 				) : null}
 			</View>
 
 			{canToggle ? (
 				<Pressable
 					onPress={() => onToggleRole(member.user_id, member.role)}
-					hitSlop={12}
+					hitSlop={8}
 					accessibilityRole="button"
-					accessibilityLabel={`Cambiar rol de ${displayName}`}
-					className="rounded-full bg-gray-100 px-4 py-2 active:bg-gray-200"
+					accessibilityLabel={`Cambiar rol de ${displayName}. Rol actual: ${roleLabel}`}
+					className="min-h-[36px] flex-row items-center gap-1 rounded-xl px-3"
+					style={({ pressed }) => [
+						brutalBox({ bg: roleBg, offset: pressed ? 0 : 2 }),
+						pressed ? { transform: [{ translateX: 1 }, { translateY: 1 }] } : null,
+					]}
 				>
-					<Text className="text-sm font-nunito-semibold text-gray-700">
-						{roleLabel}
-					</Text>
+					{roleChip}
 				</Pressable>
 			) : (
-				<View className="rounded-full bg-gray-100 px-4 py-2">
-					<Text className="text-sm font-nunito-semibold text-gray-700">
-						{roleLabel}
-					</Text>
+				<View
+					className="min-h-[32px] justify-center rounded-xl px-3"
+					style={brutalBox({ bg: roleBg, offset: 0 })}
+				>
+					{roleChip}
 				</View>
 			)}
 		</View>
 	);
 
 	if (!canSwipe) {
-		return card;
+		return row;
 	}
 
 	return (
 		<Swipeable renderRightActions={renderRightActions} overshootRight={false}>
-			{card}
+			{row}
 		</Swipeable>
 	);
 }

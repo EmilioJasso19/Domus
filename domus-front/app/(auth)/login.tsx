@@ -1,9 +1,6 @@
-import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import {
-	ActivityIndicator,
-	Image,
 	KeyboardAvoidingView,
 	Platform,
 	Pressable,
@@ -12,7 +9,11 @@ import {
 	View,
 } from "react-native";
 
+import { AuthHero } from "@/components/auth/auth-hero";
+import { Button } from "@/components/ui/button";
 import InputField from "@/components/ui/input-field";
+import { Notice } from "@/components/ui/notice";
+import { BACKGROUND } from "@/constants/colors";
 
 import {
 	type LoginForm,
@@ -54,7 +55,8 @@ export default function LoginScreen() {
 
 	return (
 		<KeyboardAvoidingView
-			className="flex-1 bg-slate-50"
+			className="flex-1"
+			style={{ backgroundColor: BACKGROUND }}
 			behavior={Platform.OS === "ios" ? "padding" : "height"}
 		>
 			<ScrollView
@@ -63,31 +65,17 @@ export default function LoginScreen() {
 				keyboardShouldPersistTaps="handled"
 				showsVerticalScrollIndicator={false}
 			>
-				{/* Header: logo + título + subtítulo */}
-				<View className="items-center pt-20 pb-8 px-6 gap-3">
-					<Image
-						source={require("../../assets/images/domus-logo.png")}
-						className="w-20 h-20"
+				{/* Bienvenida */}
+				<View className="pt-4 pb-7">
+					<AuthHero
+						title="¡Qué gusto verte!"
+						subtitle="Entra para ver qué toca hoy en casa."
 					/>
-					<View className="items-center gap-1">
-						<Text className="text-3xl font-nunito-extrabold text-gray-900 tracking-tight">
-							Bienvenido de nuevo
-						</Text>
-						<Text className="text-sm font-nunito text-gray-500">
-							Ingresa tus datos para continuar.
-						</Text>
-					</View>
 				</View>
 
 				{/* Formulario */}
-				<View className="flex-1 px-6 gap-1">
-					{/* Error global */}
-					{error && (
-						<View className="flex-row items-center gap-1.5 bg-red-50 border border-red-200 rounded-lg px-3 py-2 mb-2">
-							<Ionicons name="alert-circle-outline" size={16} color="#DC2626" />
-							<Text className="text-sm font-nunito text-red-600 flex-1">{error}</Text>
-						</View>
-					)}
+				<View className="flex-1 px-6">
+					{error && <Notice message={error} className="mb-4" />}
 
 					{/* Email */}
 					<InputField
@@ -117,40 +105,38 @@ export default function LoginScreen() {
 					/>
 
 					<Pressable
-						className="self-end py-1"
+						className="-mt-1 min-h-[44px] justify-center self-end"
 						onPress={() => {
 							if (error) clearError();
 							router.push("/(auth)/forgot-password");
 						}}
 						accessibilityRole="link"
 					>
-						<Text className="text-sm font-nunito-semibold text-blue-600">
+						<Text className="text-[15px] font-nunito-black text-brand-ink underline">
 							¿Olvidaste tu contraseña?
 						</Text>
 					</Pressable>
 				</View>
 
 				{/* CTA + registro — zona inferior (thumb zone) */}
-				<View className="px-6 pt-6 pb-10 gap-4">
-					<Pressable
-						className="bg-blue-600 rounded-2xl h-14 items-center justify-center shadow-sm active:bg-blue-700"
+				<View className="gap-3 px-6 pb-8 pt-6">
+					<Button
+						label="Iniciar sesión"
 						onPress={handleSubmit}
-						disabled={isLoading}
-					>
-						{isLoading ? (
-							<ActivityIndicator color="#fff" />
-						) : (
-							<Text className="text-white font-nunito-bold text-base tracking-wide">
-								Iniciar sesión
-							</Text>
-						)}
-					</Pressable>
+						loading={isLoading}
+					/>
 
-					<View className="flex-row justify-center items-center">
-						<Text className="text-sm font-nunito text-gray-500">¿No tienes cuenta?</Text>
-						<Pressable onPress={() => router.replace("/(auth)/register")}>
-							<Text className="text-sm font-nunito-semibold text-blue-600 ml-1">
-								Registrarse
+					<View className="flex-row items-center justify-center">
+						<Text className="text-[15px] font-nunito text-ink-soft">
+							¿No tienes cuenta?
+						</Text>
+						<Pressable
+							onPress={() => router.replace("/(auth)/register")}
+							accessibilityRole="link"
+							className="min-h-[44px] justify-center px-1.5"
+						>
+							<Text className="text-[15px] font-nunito-black text-brand-ink underline">
+								Regístrate
 							</Text>
 						</Pressable>
 					</View>

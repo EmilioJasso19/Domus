@@ -1,16 +1,9 @@
-import { Trash2 } from "lucide-react-native";
+import { Clock, Trash2 } from "lucide-react-native";
 import React from "react";
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
-const BLUE = "#3A63FA";
-
-const cardShadow = {
-	shadowColor: "#111827",
-	shadowOffset: { width: 0, height: 3 },
-	shadowOpacity: 0.04,
-	shadowRadius: 10,
-	elevation: 1,
-};
+import { Pressable } from "@/components/ui/pressable";
+import { BLUE, brutalBox, INK, OUTLINE } from "@/constants/colors";
 
 type SavedBlockCardProps = {
 	title: string;
@@ -19,6 +12,8 @@ type SavedBlockCardProps = {
 	accentColor?: string;
 };
 
+// Bloque de disponibilidad guardado: barra de acento a la izquierda, horario
+// legible y acción de eliminar con área táctil de 44pt.
 export function SavedBlockCard({
 	title,
 	subtitle,
@@ -27,34 +22,35 @@ export function SavedBlockCard({
 }: SavedBlockCardProps) {
 	return (
 		<View
-			className="min-h-[64px] flex-row items-center gap-3 rounded-2xl bg-white px-4 py-3"
-			style={cardShadow}
+			className="min-h-[68px] flex-row items-center gap-3 rounded-2xl py-3 pl-3 pr-2"
+			style={brutalBox({ offset: 3 })}
 		>
 			<View
-				className="h-10 w-1.5 rounded-full"
-				style={{ backgroundColor: accentColor }}
+				className="h-11 w-3 rounded-full"
+				style={{ backgroundColor: accentColor, borderWidth: 2, borderColor: OUTLINE }}
 			/>
 
 			<View className="min-w-0 flex-1">
-				<Text
-					className="text-base font-nunito-bold text-gray-900"
-					numberOfLines={1}
-				>
+				<Text className="text-base font-nunito-black text-ink" numberOfLines={1}>
 					{title}
 				</Text>
-				<Text className="mt-0.5 text-sm font-nunito text-gray-500" numberOfLines={1}>
-					{subtitle}
-				</Text>
+				<View className="mt-0.5 flex-row items-center gap-1.5">
+					<Clock size={13} color={INK} />
+					<Text className="text-sm font-nunito-semibold text-ink-soft" numberOfLines={1}>
+						{subtitle}
+					</Text>
+				</View>
 			</View>
 
 			<Pressable
 				onPress={onDelete}
 				accessibilityRole="button"
 				accessibilityLabel={`Eliminar ${title}`}
-				hitSlop={8}
-				className="h-9 w-9 items-center justify-center rounded-full active:bg-gray-100"
+				hitSlop={4}
+				className="h-11 w-11 items-center justify-center rounded-full"
+				style={({ pressed }) => ({ backgroundColor: pressed ? "#FEF2F2" : "transparent" })}
 			>
-				<Trash2 size={20} color="#6B7280" />
+				<Trash2 size={20} color={INK} />
 			</Pressable>
 		</View>
 	);

@@ -1,21 +1,17 @@
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import {
-	ArrowLeft,
 	Calendar as CalendarIcon,
 	CheckCircle2,
 	ChevronDown,
-	ChevronUp,
 	Clock,
-	RefreshCw,
+	Sparkles,
 	X,
 } from "lucide-react-native";
 import React, { useEffect, useMemo, useState } from "react";
 import {
 	ActivityIndicator,
-	LayoutAnimation,
 	Platform,
-	Pressable,
 	ScrollView,
 	Switch,
 	Text,
@@ -33,9 +29,29 @@ import {
 	eligibleResponsibles,
 	getTaskOccurrence,
 } from "@/api/tasks";
-import { BLUE as APP_BLUE } from "@/constants/colors";
+import { Avatar } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
+import { FieldLabel } from "@/components/ui/field-label";
+import { Notice } from "@/components/ui/notice";
+import { Pressable } from "@/components/ui/pressable";
+import { ScreenHeader } from "@/components/ui/screen-header";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import {
+	BACKGROUND,
+	BLUE,
+	brutalBox,
+	FILLS,
+	INK,
+	INK_MUTED,
+	OUTLINE,
+	PLACEHOLDER,
+	pressedShift,
+	SELECTED,
+	SURFACE,
+} from "@/constants/colors";
 import { useHomeStore } from "@/store/home-store";
 import { getLocalTimeZone } from "@/utils";
+import { animateNextLayout } from "@/utils/motion";
 
 if (
 	Platform.OS === "android" &&
@@ -68,10 +84,6 @@ const EFFORT_LEVELS: { value: number; label: string }[] = [1, 2, 3, 4, 5].map(
 	(value) => ({ value, label: EFFORT_LABELS[value] }),
 );
 
-const BLUE = "#2563EB";
-// Azul primario del sistema (#3A63FA) para el estado de foco de los inputs.
-// Se importa con alias porque este módulo ya define un BLUE local distinto.
-const FOCUS_BLUE = APP_BLUE;
 
 // "HH:MM:SS" -> Date (today at that time), for prefilling the time picker in edit mode.
 function timeStringToDate(time: string): Date {
@@ -178,11 +190,11 @@ export default function CreateTask() {
 	}, [editId]);
 
 	const toggleCalendar = () => {
-		LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+		animateNextLayout();
 		setShowCalendar((p) => !p);
 	};
 	const toggleMore = () => {
-		LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+		animateNextLayout();
 		setShowMore((p) => !p);
 	};
 
@@ -252,172 +264,179 @@ export default function CreateTask() {
 		}
 	};
 
+	const canSubmit = !isSubmitting && Boolean(name.trim()) && Boolean(dueDate);
+	const memberIndex = (userId: string) =>
+		Math.max(0, members.findIndex((m) => m.user_id === userId));
+
 	return (
 		<KeyboardAwareScrollView
-			className="flex-1 bg-slate-50"
+			className="flex-1"
+			style={{ backgroundColor: BACKGROUND }}
 		>
 			{/* ── Header propio ── */}
-			<View className="flex-row items-center px-5 pt-5 pb-4">
-				<Pressable
-					onPress={() => router.back()}
-					className="w-9 h-9 items-center justify-center"
-				>
-					<ArrowLeft size={24} color="#111827" />
-				</Pressable>
-				<Text className="flex-1 text-center text-xl font-nunito-bold text-gray-900 -ml-9">
-					{isEditing ? "Editar tarea" : "Nueva tarea"}
-				</Text>
-			</View>
+			<ScreenHeader
+				title={isEditing ? "Editar tarea" : "Nueva tarea"}
+				onBack={() => router.back()}
+			/>
 
-			{submitError && (
-				<View className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mx-5 mb-4">
-					<Text className="text-sm">{submitError}</Text>
-				</View>
-			)}
+			{submitError && <Notice message={submitError} className="mx-5 mb-2 mt-2" />}
 
 			{isLoadingTask ? (
-				<View className="flex-1 items-center justify-center">
+				<View className="flex-1 items-center justify-center py-16">
 					<ActivityIndicator color={BLUE} />
 				</View>
 			) : (
 				<>
 					<ScrollView
 						className="flex-1"
-						contentContainerClassName="px-5 pb-8"
+						contentContainerClassName="px-5 pb-8 pt-3"
 						keyboardShouldPersistTaps="handled"
 						showsVerticalScrollIndicator={false}
 					>
-						{/* Nombre */}
-						<TextInput
-							value={name}
-							onChangeText={setName}
-							placeholder="Ej. Sacar la basura"
-							placeholderTextColor="#A5B4CB"
-							onFocus={() => setNameFocused(true)}
-							onBlur={() => setNameFocused(false)}
-							className={`text-2xl font-nunito-bold text-gray-900 py-3 border-b ${nameFocused ? "" : "border-gray-200"} mb-6`}
-							style={nameFocused ? { borderBottomColor: FOCUS_BLUE } : undefined}
-						/>
-
-						{/* Fecha límite */}
-						<Text className="text-sm font-nunito-bold text-gray-700 mb-2">
-							Fecha límite
-						</Text>
-						<Pressable
-							onPress={toggleCalendar}
-							className="flex-row items-center bg-white border border-gray-200 rounded-2xl px-4 h-14"
+						{/* ── Nombre + fecha: lo esencial, en un bloque ── */}
+						<View
+							className="rounded-[28px] p-5"
+							style={brutalBox({ bg: FILLS.sky, offset: 5 })}
 						>
-							<CalendarIcon size={18} color="#6B7280" />
-							<Text
-								className={`flex-1 ml-3 text-base font-nunito ${dueDate ? "text-gray-900" : "text-gray-400"
-									}`}
-							>
-								{displayDate}
+							<Text className="mb-1 text-[15px] font-nunito-extrabold text-ink">
+								¿Qué hay que hacer?
 							</Text>
-							{showCalendar ? (
-								<ChevronUp size={18} color="#6B7280" />
-							) : (
-								<ChevronDown size={18} color="#6B7280" />
-							)}
-						</Pressable>
+							<TextInput
+								value={name}
+								onChangeText={setName}
+								placeholder="Ej. Sacar la basura"
+								placeholderTextColor={PLACEHOLDER}
+								accessibilityLabel="Nombre de la tarea"
+								onFocus={() => setNameFocused(true)}
+								onBlur={() => setNameFocused(false)}
+								className="rounded-2xl px-4 py-3 text-2xl font-nunito-black text-ink"
+								style={brutalBox({ offset: nameFocused ? 3 : 0 })}
+							/>
 
-						{showCalendar && (
-							<View className="bg-white border border-gray-200 rounded-2xl mt-2 overflow-hidden">
-								<Calendar
-									onDayPress={(day) => {
-										setDueDate(day.dateString);
-										toggleCalendar();
-									}}
-									markedDates={
-										dueDate
-											? { [dueDate]: { selected: true, selectedColor: BLUE } }
-											: {}
-									}
-									minDate={new Date().toLocaleDateString("en-CA", {
-										timeZone: getLocalTimeZone(),
-									})}
-									theme={{
-										todayTextColor: BLUE,
-										selectedDayBackgroundColor: BLUE,
-										arrowColor: BLUE,
-										textDayFontFamily: "Nunito_400Regular",
-										textMonthFontFamily: "Nunito_700Bold",
-										textDayHeaderFontFamily: "Nunito_600SemiBold",
+							{/* Fecha límite */}
+							<FieldLabel className="mt-5">Fecha límite</FieldLabel>
+							<Pressable
+								onPress={toggleCalendar}
+								accessibilityRole="button"
+								accessibilityLabel={`Fecha límite: ${dueDate ? displayDate : "sin elegir"}`}
+								accessibilityState={{ expanded: showCalendar }}
+								className="h-14 flex-row items-center rounded-2xl px-4"
+								style={({ pressed }) => [brutalBox({ offset: 3 }), pressedShift(pressed, 3)]}
+							>
+								<CalendarIcon size={19} color={INK} strokeWidth={2.5} />
+								<Text
+									className={`ml-3 flex-1 text-base ${dueDate ? "font-nunito-bold text-ink" : "font-nunito-semibold text-ink-muted"
+										}`}
+								>
+									{displayDate}
+								</Text>
+								<View style={{ transform: [{ rotate: showCalendar ? "180deg" : "0deg" }] }}>
+									<ChevronDown size={18} color={INK} strokeWidth={2.75} />
+								</View>
+							</Pressable>
+
+							{showCalendar && (
+								<View
+									className="mt-3 overflow-hidden rounded-3xl"
+									style={brutalBox({ offset: 0 })}
+								>
+									<Calendar
+										onDayPress={(day) => {
+											setDueDate(day.dateString);
+											toggleCalendar();
+										}}
+										markedDates={
+											dueDate
+												? { [dueDate]: { selected: true, selectedColor: BLUE } }
+												: {}
+										}
+										minDate={new Date().toLocaleDateString("en-CA", {
+											timeZone: getLocalTimeZone(),
+										})}
+										theme={{
+											todayTextColor: BLUE,
+											selectedDayBackgroundColor: BLUE,
+											arrowColor: BLUE,
+											dayTextColor: INK,
+											monthTextColor: INK,
+											textSectionTitleColor: INK_MUTED,
+											textDayFontFamily: "Nunito_600SemiBold",
+											textMonthFontFamily: "Nunito_800ExtraBold",
+											textDayHeaderFontFamily: "Nunito_700Bold",
+										}}
+									/>
+								</View>
+							)}
+
+							{/* ── Hora límite (opcional) ── */}
+							<View className="mt-3 flex-row items-center gap-1">
+								<Pressable
+									onPress={() => setShowTimePicker(true)}
+									accessibilityRole="button"
+									accessibilityLabel={displayTime ? `Hora: ${displayTime}. Cambiar hora` : "Agregar hora (opcional)"}
+									className="min-h-[40px] flex-row items-center gap-2 self-start rounded-xl px-3.5"
+									style={({ pressed }) => [brutalBox({ bg: displayTime ? SELECTED : SURFACE, offset: 2 }), pressedShift(pressed, 2)]}
+								>
+									<Clock size={16} color={INK} strokeWidth={2.5} />
+									<Text className="text-sm font-nunito-black text-ink">
+										{displayTime ? `Hora: ${displayTime}` : "Agregar hora (opcional)"}
+									</Text>
+								</Pressable>
+								{displayTime && (
+									<Pressable
+										onPress={() => setDueTime(null)}
+										accessibilityRole="button"
+										accessibilityLabel="Quitar hora"
+										className="h-10 w-10 items-center justify-center rounded-full"
+									>
+										<X size={18} color={INK} strokeWidth={2.75} />
+									</Pressable>
+								)}
+							</View>
+
+							{showTimePicker && (
+								<DateTimePicker
+									value={dueTime ?? new Date()}
+									mode="time"
+									is24Hour
+									display={Platform.OS === "ios" ? "spinner" : "default"}
+									onChange={(event, selected) => {
+										setShowTimePicker(Platform.OS === "ios"); // Android cierra solo
+										if (event.type === "set" && selected) setDueTime(selected);
 									}}
 								/>
-							</View>
-						)}
-
-						{/* ── Hora límite (opcional) ── */}
-						<Pressable
-							onPress={() => setShowTimePicker(true)}
-							className="flex-row items-center mt-3 self-start"
-						>
-							<Clock size={16} color={BLUE} />
-							<Text className="ml-2 text-sm font-nunito-semibold text-blue-600">
-								{displayTime ? `Hora: ${displayTime}` : "Agregar hora (opcional)"}
-							</Text>
-							{displayTime && (
-								<Pressable onPress={() => setDueTime(null)} className="ml-2">
-									<X size={14} color="#9CA3AF" />
-								</Pressable>
 							)}
-						</Pressable>
-
-						{showTimePicker && (
-							<DateTimePicker
-								value={dueTime ?? new Date()}
-								mode="time"
-								is24Hour
-								display={Platform.OS === "ios" ? "spinner" : "default"}
-								onChange={(event, selected) => {
-									setShowTimePicker(Platform.OS === "ios"); // Android cierra solo
-									if (event.type === "set" && selected) setDueTime(selected);
-								}}
-							/>
-						)}
-
-						{/* ── Frecuencia (segmented control) ── */}
-						<Text className="text-sm font-nunito-bold text-gray-700 mt-6 mb-2">
-							Frecuencia
-						</Text>
-						<View className="flex-row bg-gray-200/70 rounded-2xl p-1">
-							{FREQUENCIES.map((f) => {
-								const active = frequency === f.key;
-								return (
-									<Pressable
-										key={f.key}
-										onPress={() => setFrequency(f.key)}
-										className={`flex-1 h-11 items-center justify-center rounded-xl ${active ? "bg-white" : ""
-											}`}
-									>
-										<Text
-											className={`text-sm ${active
-												? "font-nunito-bold text-gray-900"
-												: "font-nunito-semibold text-gray-500"
-												}`}
-										>
-											{f.label}
-										</Text>
-									</Pressable>
-								);
-							})}
 						</View>
 
+						{/* ── Frecuencia (segmented control) ── */}
+						<FieldLabel className="mt-6">Frecuencia</FieldLabel>
+						<SegmentedControl
+							accessibilityLabel="Frecuencia"
+							value={frequency}
+							onChange={setFrequency}
+							options={FREQUENCIES}
+						/>
+
 						{/* ── Más opciones (acordeón) ── */}
-						<View className="h-px bg-gray-200 my-6" />
 						<Pressable
 							onPress={toggleMore}
-							className="flex-row items-center justify-between"
+							accessibilityRole="button"
+							accessibilityState={{ expanded: showMore }}
+							className="mt-8 min-h-[48px] flex-row items-center justify-between"
+							style={{ borderTopWidth: 2, borderTopColor: OUTLINE, borderStyle: "dashed", paddingTop: 16 }}
 						>
-							<Text className="text-lg font-nunito-extrabold text-gray-900">
+							<Text className="text-xl font-nunito-black text-ink">
 								Más opciones
 							</Text>
-							{showMore ? (
-								<ChevronUp size={20} color="#374151" />
-							) : (
-								<ChevronDown size={20} color="#374151" />
-							)}
+							<View
+								className="h-9 w-9 items-center justify-center rounded-xl"
+								style={[
+									brutalBox({ offset: 0 }),
+									{ transform: [{ rotate: showMore ? "180deg" : "0deg" }] },
+								]}
+							>
+								<ChevronDown size={18} color={INK} strokeWidth={2.75} />
+							</View>
 						</Pressable>
 
 						{showMore && (
@@ -428,85 +447,71 @@ export default function CreateTask() {
 										onPress={() => setMembersOnly((p) => !p)}
 										accessibilityRole="switch"
 										accessibilityState={{ checked: membersOnly }}
-										className="flex-row items-center bg-white border border-gray-200 rounded-2xl px-4 py-3 mb-6"
+										className="mb-6 flex-row items-center rounded-2xl px-4 py-3.5"
+										style={brutalBox({ offset: 3 })}
 									>
-										<View className="flex-1 mr-3">
-											<Text className="text-sm font-nunito-bold text-gray-700">
+										<View className="mr-3 flex-1">
+											<Text className="text-[15px] font-nunito-extrabold text-ink">
 												Solo miembros
 											</Text>
-											<Text className="text-xs font-nunito text-gray-500 mt-0.5">
+											<Text className="mt-0.5 text-sm font-nunito-semibold text-ink-soft">
 												Los propietarios no serán asignados
 											</Text>
 										</View>
 										<Switch
 											value={membersOnly}
 											onValueChange={setMembersOnly}
-											trackColor={{ false: "#D1D5DB", true: FOCUS_BLUE }}
+											trackColor={{ false: "#B3B0A8", true: BLUE }}
 											thumbColor="#FFFFFF"
-											ios_backgroundColor="#D1D5DB"
+											ios_backgroundColor="#B3B0A8"
 										/>
 									</Pressable>
 								)}
 
 								{/* Responsable */}
-								<Text className="text-sm font-nunito-bold text-gray-700 mb-3">
-									Responsable
-								</Text>
+								<FieldLabel>Responsable</FieldLabel>
 								<ScrollView
 									horizontal
 									showsHorizontalScrollIndicator={false}
-									contentContainerClassName="gap-4"
+									contentContainerClassName="gap-3 pr-2"
 								>
 									{/* Automático */}
-									<Pressable
+									<ResponsibleChip
+										label="Automático"
+										selected={responsible === "auto"}
 										onPress={() => setResponsible("auto")}
-										className="items-center w-16"
 									>
 										<View
-											className={`w-14 h-14 rounded-full items-center justify-center ${responsible === "auto"
-												? "bg-blue-600 border-2 border-blue-300"
-												: "bg-blue-600"
-												}`}
+											className="h-14 w-14 items-center justify-center rounded-full"
+											style={brutalBox({ bg: BLUE, offset: responsible === "auto" ? 4 : 0 })}
 										>
-											<RefreshCw size={22} color="#fff" />
+											<Sparkles size={22} color="#fff" />
 										</View>
-										<Text className="text-xs font-nunito text-gray-600 mt-1.5">
-											Automático
-										</Text>
-									</Pressable>
+									</ResponsibleChip>
 
 									{/* Miembros elegibles según "Solo miembros" */}
 									{pickableMembers.map((m) => {
 										const active = responsible === m.user_id;
 										return (
-											<Pressable
+											<ResponsibleChip
 												key={m.user_id}
+												label={m.name}
+												selected={active}
 												onPress={() => setResponsible(m.user_id)}
-												className="items-center w-16"
 											>
-												<View
-													className={`w-14 h-14 rounded-full items-center justify-center bg-gray-200 ${active ? "border-2 border-blue-500" : ""
-														}`}
-												>
-													<Text className="text-base font-nunito-bold text-gray-600">
-														{initials(m)}
-													</Text>
-												</View>
-												<Text
-													className="text-xs font-nunito text-gray-600 mt-1.5"
-													numberOfLines={1}
-												>
-													{m.name}
-												</Text>
-											</Pressable>
+												<Avatar
+													initials={initials(m)}
+													colorIndex={memberIndex(m.user_id)}
+													size={56}
+													selected={active}
+												/>
+											</ResponsibleChip>
 										);
 									})}
 								</ScrollView>
 
 								{/* Esfuerzo físico */}
-								<Text className="text-sm font-nunito-bold text-gray-700 mt-6 mb-3">
-									Esfuerzo físico
-								</Text>
+								<FieldLabel className="mt-6">Esfuerzo físico</FieldLabel>
 								<View className="flex-row flex-wrap gap-2">
 									{EFFORT_LEVELS.map((level) => {
 										const active = physicalEffort === level.value;
@@ -516,16 +521,16 @@ export default function CreateTask() {
 												onPress={() => setPhysicalEffort(level.value)}
 												accessibilityRole="button"
 												accessibilityState={{ selected: active }}
-												className={`h-10 items-center justify-center rounded-full px-4 ${active
-													? "bg-blue-600"
-													: "bg-white border border-gray-200"
-													}`}
+												className="min-h-[44px] flex-row items-center justify-center gap-1.5 rounded-xl px-3.5"
+												style={[
+													brutalBox({ bg: active ? SELECTED : SURFACE, offset: active ? 0 : 3 }),
+													active ? { transform: [{ translateX: 2 }, { translateY: 2 }] } : null,
+												]}
 											>
+												<EffortDots value={level.value} active={active} />
 												<Text
-													className={`text-sm ${active
-														? "font-nunito-bold text-white"
-														: "font-nunito-semibold text-gray-600"
-														}`}
+													className={`text-sm ${active ? "font-nunito-black" : "font-nunito-bold"}`}
+													style={{ color: INK }}
 												>
 													{level.label}
 												</Text>
@@ -535,50 +540,89 @@ export default function CreateTask() {
 								</View>
 
 								{/* Descripción */}
-								<Text className="text-sm font-nunito-bold text-gray-700 mt-6 mb-2">
-									Descripción
-								</Text>
+								<FieldLabel className="mt-6" hint="(opcional)">Descripción</FieldLabel>
 								<TextInput
 									value={description}
 									onChangeText={setDescription}
 									placeholder="Agrega detalles opcionales..."
-									placeholderTextColor="#9CA3AF"
+									placeholderTextColor={PLACEHOLDER}
+									accessibilityLabel="Descripción"
 									multiline
 									numberOfLines={4}
 									textAlignVertical="top"
 									onFocus={() => setDescFocused(true)}
 									onBlur={() => setDescFocused(false)}
-									className={`bg-white border ${descFocused ? "" : "border-gray-200"} rounded-2xl px-4 py-3 text-base font-nunito text-gray-900 min-h-[110px]`}
-									style={descFocused ? { borderColor: FOCUS_BLUE } : undefined}
+									className="min-h-[110px] rounded-2xl px-4 py-3 text-base font-nunito-semibold text-ink"
+									style={brutalBox({ offset: descFocused ? 3 : 0, shadowColor: BLUE })}
 								/>
 							</View>
 						)}
 					</ScrollView>
 
 					{/* ── CTA fijo abajo ── */}
-					<View className="px-5 pb-10 pt-3 bg-slate-50">
-						<Pressable
+					<View className="px-5 pb-10 pt-3" style={{ backgroundColor: BACKGROUND }}>
+						<Button
+							label={isEditing ? "Guardar cambios" : "Crear tarea"}
 							onPress={handleSubmit}
-							disabled={isSubmitting || !name.trim() || !dueDate}
-							className={`flex-row items-center justify-center gap-2 rounded-2xl h-14 ${isSubmitting || !name.trim() || !dueDate
-								? "bg-blue-400"
-								: "bg-blue-600 active:bg-blue-700"
-								}`}
-						>
-							{isSubmitting ? (
-								<ActivityIndicator color="#fff" />
-							) : (
-								<>
-									<CheckCircle2 size={20} color="#fff" />
-									<Text className="text-white text-base font-nunito-bold tracking-wide">
-										{isEditing ? "Guardar cambios" : "Crear tarea"}
-									</Text>
-								</>
-							)}
-						</Pressable>
+							loading={isSubmitting}
+							disabled={!canSubmit}
+							icon={<CheckCircle2 size={20} color={canSubmit ? "#fff" : INK_MUTED} />}
+						/>
+						{!name.trim() || !dueDate ? (
+							<Text className="mt-2 text-center text-[13px] font-nunito-semibold text-ink-muted">
+								Escribe un nombre y elige una fecha para continuar.
+							</Text>
+						) : null}
 					</View>
 				</>
 			)}
 		</KeyboardAwareScrollView>
+	);
+}
+
+function ResponsibleChip({
+	label,
+	selected,
+	onPress,
+	children,
+}: {
+	label: string;
+	selected: boolean;
+	onPress: () => void;
+	children: React.ReactNode;
+}) {
+	return (
+		<Pressable
+			onPress={onPress}
+			accessibilityRole="radio"
+			accessibilityState={{ selected, checked: selected }}
+			accessibilityLabel={`Responsable: ${label}`}
+			className="w-[72px] items-center"
+		>
+			{children}
+			<Text
+				className={`mt-2 text-[13px] ${selected ? "font-nunito-black text-ink" : "font-nunito-bold text-ink-soft"}`}
+				numberOfLines={1}
+			>
+				{label}
+			</Text>
+		</Pressable>
+	);
+}
+
+// Puntos de intensidad (1–5) como pista visual del esfuerzo.
+function EffortDots({ value, active }: { value: number; active: boolean }) {
+	return (
+		<View className="flex-row gap-0.5" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+			{[1, 2, 3, 4, 5].map((i) => (
+				<View
+					key={i}
+					className="h-1.5 w-1.5 rounded-full"
+					style={{
+						backgroundColor: i <= value ? INK : "#C9C6BD",
+					}}
+				/>
+			))}
+		</View>
 	);
 }

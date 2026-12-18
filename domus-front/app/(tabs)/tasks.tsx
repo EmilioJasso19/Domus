@@ -1,5 +1,5 @@
 import { useFocusEffect, useRouter } from "expo-router";
-import { Search, Sparkles } from "lucide-react-native";
+import { Search, Sparkles, X } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
 	ActivityIndicator,
@@ -26,8 +26,23 @@ import { EmptyState } from "@/components/empty-state";
 import { SectionEmpty } from "@/components/section-empty";
 import { TaskCard, type TaskCardModel } from "@/components/tasks/task-card";
 import { TaskSection } from "@/components/tasks/task-section";
-import { BACKGROUND, BLUE } from "@/constants/colors";
+import { Button } from "@/components/ui/button";
+import { IconTile } from "@/components/ui/icon-tile";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import {
+	BACKGROUND,
+	BLUE,
+	brutalBox,
+	FILLS,
+	hardShadow,
+	INK,
+	OUTLINE,
+	PLACEHOLDER,
+	SURFACE,
+	TONES,
+} from "@/constants/colors";
 import { HouseholdMember } from "@/constants/types";
+import { buildDateBadge, toDateKey } from "@/helpers/date-badge";
 import { useHomeStore } from "@/store/home-store";
 
 // LayoutAnimation (used by the collapsible sections) needs to be enabled on Android.
@@ -45,31 +60,10 @@ type TaskFilter = "pending" | "completed";
 const FAR_DUE_THRESHOLD_DAYS = 7;
 
 // ── Date helpers ────────────────────────────────────────────────────────────
-function toDateKey(date: Date): string {
-	const year = date.getFullYear();
-	const month = String(date.getMonth() + 1).padStart(2, "0");
-	const day = String(date.getDate()).padStart(2, "0");
-	return `${year}-${month}-${day}`;
-}
-
 function dueKey(task: ApiTask): string {
 	return task.due_date ? task.due_date.slice(0, 10) : "";
 }
 
-function buildDateBadge(
-	key: string,
-	todayKey: string,
-	tomorrowKey: string,
-): string {
-	if (!key) return "Sin fecha";
-	if (key < todayKey) return "Atrasada";
-	if (key === todayKey) return "Hoy";
-	if (key === tomorrowKey) return "Mañana";
-	return new Date(`${key}T00:00:00`).toLocaleDateString("es-MX", {
-		day: "numeric",
-		month: "short",
-	});
-}
 
 export default function TasksScreen() {
 	const router = useRouter();
@@ -305,7 +299,7 @@ export default function TasksScreen() {
 		<View className="flex-1" style={{ backgroundColor: BACKGROUND }}>
 			<ScrollView
 				className="flex-1"
-				contentContainerClassName="px-5 pb-12"
+				contentContainerClassName="px-5 pb-16"
 				keyboardShouldPersistTaps="handled"
 				showsVerticalScrollIndicator={false}
 				refreshControl={
@@ -317,40 +311,60 @@ export default function TasksScreen() {
 					/>
 				}
 			>
-				<Text className="mb-4 px-5 pt-5 pb-4 text-2xl font-nunito-extrabold text-gray-900">
-					Tareas
-				</Text>
+				{/* ── Título ── */}
+				<View className="pb-5 pt-4">
+					<Text
+						className="text-[34px] font-nunito-black leading-[42px] text-ink"
+						accessibilityRole="header"
+					>
+						Tareas
+					</Text>
+					<Text className="text-[15px] font-nunito-bold text-ink-soft">
+						Lo que está pasando en casa
+					</Text>
+				</View>
 
 				{/* ── Search ── */}
 				<View
-					className={`mb-5 h-14 flex-row items-center gap-3 rounded-2xl border ${searchFocused ? "" : "border-gray-200"} bg-white px-4`}
-					style={searchFocused ? { borderColor: BLUE } : undefined}
+					className="mb-5 h-14 flex-row items-center gap-3 rounded-2xl px-4"
+					style={brutalBox({ offset: 4, shadowColor: searchFocused ? BLUE : FILLS.sun })}
 				>
-					<Search size={20} color="#9CA3AF" />
+					<Search size={20} color={INK} strokeWidth={2.5} />
 					<TextInput
 						value={search}
 						onChangeText={setSearch}
 						placeholder="Buscar tareas..."
-						placeholderTextColor="#9CA3AF"
+						placeholderTextColor={PLACEHOLDER}
 						returnKeyType="search"
 						accessibilityLabel="Buscar tareas"
 						onFocus={() => setSearchFocused(true)}
 						onBlur={() => setSearchFocused(false)}
-						className="flex-1 text-base font-nunito text-gray-900"
+						className="h-full flex-1 font-nunito-semibold text-base text-ink"
 					/>
+					{search.length > 0 ? (
+						<Pressable
+							onPress={() => setSearch("")}
+							hitSlop={10}
+							accessibilityRole="button"
+							accessibilityLabel="Borrar búsqueda"
+							className="h-8 w-8 items-center justify-center rounded-lg"
+							style={{ backgroundColor: SURFACE, borderWidth: 2, borderColor: OUTLINE }}
+						>
+							<X size={16} color={INK} strokeWidth={2.5} />
+						</Pressable>
+					) : null}
 				</View>
 
 				{/* ── Filter tabs ── */}
-				<View className="mb-6 flex-row gap-3">
-					<FilterPill
-						label="Pendientes"
-						active={filter === "pending"}
-						onPress={() => setFilter("pending")}
-					/>
-					<FilterPill
-						label="Completadas"
-						active={filter === "completed"}
-						onPress={() => setFilter("completed")}
+				<View className="mb-6">
+					<SegmentedControl
+						accessibilityLabel="Filtrar tareas"
+						value={filter}
+						onChange={setFilter}
+						options={[
+							{ key: "pending", label: "Pendientes" },
+							{ key: "completed", label: "Completadas" },
+						]}
 					/>
 				</View>
 
@@ -365,7 +379,9 @@ export default function TasksScreen() {
 
 				{/* ── Content ── */}
 				{isLoading ? (
-					<ActivityIndicator color={BLUE} className="my-12" />
+					<View className="items-center py-12">
+						<ActivityIndicator color={BLUE} />
+					</View>
 				) : error ? (
 					<ErrorState message={error} onRetry={() => loadData()} />
 				) : !householdIdSelected ? (
@@ -376,13 +392,16 @@ export default function TasksScreen() {
 				) : filter === "pending" ? (
 					pendingCount === 0 ? (
 						<EmptyState
+							tone="mint"
+							mascotMood="greeting"
 							title="No hay tareas pendientes 🎉"
 							subtitle="Tu hogar está al día."
 						/>
 					) : (
-						<View className="gap-6">
+						<View className="gap-7">
 							<TaskSection
 								title="Hoy"
+								tone="sun"
 								count={hoy.length}
 								expanded={hoyExpanded}
 								onToggle={() => setHoyExpanded((prev) => !prev)}
@@ -403,6 +422,7 @@ export default function TasksScreen() {
 
 							<TaskSection
 								title="Próximas"
+								tone="lilac"
 								count={proximas.length}
 								expanded={proximasExpanded}
 								onToggle={() => setProximasExpanded((prev) => !prev)}
@@ -444,33 +464,8 @@ export default function TasksScreen() {
 	);
 }
 
-function FilterPill({
-	label,
-	active,
-	onPress,
-}: {
-	label: string;
-	active: boolean;
-	onPress: () => void;
-}) {
-	return (
-		<Pressable
-			onPress={onPress}
-			accessibilityRole="button"
-			accessibilityState={{ selected: active }}
-			className={`min-h-[40px] items-center justify-center rounded-full px-5 ${active ? "bg-blue-600" : "border border-gray-200 bg-white"
-				}`}
-		>
-			<Text
-				className={`text-sm font-nunito-bold ${active ? "text-white" : "text-gray-600"
-					}`}
-			>
-				{label}
-			</Text>
-		</Pressable>
-	);
-}
-
+// Reparto automático de pendientes sin responsable: bloque de color propio
+// para que se lea como una ayuda del hogar, no como un botón más.
 function AssignPendingButton({
 	count,
 	loading,
@@ -481,25 +476,29 @@ function AssignPendingButton({
 	onPress: () => void;
 }) {
 	return (
-		<Pressable
-			onPress={onPress}
-			disabled={loading}
-			accessibilityRole="button"
-			accessibilityState={{ disabled: loading }}
-			className={`mb-6 min-h-[52px] flex-row items-center justify-center gap-2 rounded-2xl px-5 ${loading ? "bg-blue-400" : "bg-blue-600"
-				}`}
+		<View
+			className="mb-7 flex-row items-center gap-4 rounded-[28px] p-4"
+			style={brutalBox({ bg: TONES.blue.wash, offset: 4 })}
 		>
-			{loading ? (
-				<ActivityIndicator color="#fff" size="small" />
-			) : (
-				<Sparkles size={18} color="#fff" />
-			)}
-			<Text className="text-sm font-nunito-bold text-white">
-				{loading
-					? "Asignando..."
-					: `Asignar pendientes (${count})`}
-			</Text>
-		</Pressable>
+			<View style={[{ borderRadius: 14 }, hardShadow(2), { transform: [{ rotate: "-6deg" }] }]}>
+				<IconTile bg={FILLS.sun} size={48}>
+					<Sparkles size={22} color={INK} />
+				</IconTile>
+			</View>
+			<View className="flex-1">
+				<Text className="text-[15px] font-nunito-black text-ink">
+					{count === 1 ? "1 tarea sin responsable" : `${count} tareas sin responsable`}
+				</Text>
+				<View className="mt-2 self-start">
+					<Button
+						size="md"
+						label={loading ? "Asignando..." : `Asignar pendientes (${count})`}
+						onPress={onPress}
+						loading={loading}
+					/>
+				</View>
+			</View>
+		</View>
 	);
 }
 
@@ -511,16 +510,23 @@ function ErrorState({
 	onRetry: () => void;
 }) {
 	return (
-		<View className="mt-6 items-center rounded-3xl bg-white px-8 py-10">
-			<Text className="text-center text-base font-nunito text-gray-600">
+		<View
+			className="mt-2 items-center rounded-[28px] px-8 py-9"
+			style={brutalBox({ bg: TONES.peach.wash, offset: 0 })}
+		>
+			<Text className="text-center text-xl font-nunito-black text-ink">
+				Algo no salió bien
+			</Text>
+			<Text className="mt-1.5 text-center text-[15px] font-nunito leading-6 text-ink-soft">
 				{message}
 			</Text>
-			<Pressable
+			<Button
+				size="md"
+				variant="secondary"
+				label="Reintentar"
 				onPress={onRetry}
-				className="mt-4 min-h-[44px] items-center justify-center rounded-full bg-blue-600 px-6"
-			>
-				<Text className="text-sm font-nunito-bold text-white">Reintentar</Text>
-			</Pressable>
+				className="mt-5"
+			/>
 		</View>
 	);
 }

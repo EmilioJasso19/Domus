@@ -1,17 +1,20 @@
 import { useRouter } from "expo-router";
-import { ArrowLeft, Check, ListChecks } from "lucide-react-native";
-import { useEffect, useMemo, useState } from "react";
+import { ListChecks, ThumbsDown, ThumbsUp } from "lucide-react-native";
+import React, { useEffect, useMemo, useState } from "react";
 import {
 	ActivityIndicator,
-	Pressable,
 	ScrollView,
 	Text,
 	View,
 } from "react-native";
 
 import { getPreferences, saveManyPreferences } from "@/api/preferences";
+import { EmptyState } from "@/components/empty-state";
 import { TaskPreferenceRow } from "@/components/profile/task-preference-row";
-import { BACKGROUND, BLUE } from "@/constants/colors";
+import { Button } from "@/components/ui/button";
+import { Notice } from "@/components/ui/notice";
+import { ScreenHeader } from "@/components/ui/screen-header";
+import { BACKGROUND, BLUE, brutalBox, FILLS, INK, OUTLINE } from "@/constants/colors";
 import { Preference, PreferenceValue } from "@/constants/types";
 import { useHomeStore } from "@/store/home-store";
 
@@ -113,47 +116,42 @@ export default function TaskPreferencesScreen() {
 	return (
 		<View className="flex-1" style={{ backgroundColor: BACKGROUND }}>
 			{/* ── Header ── */}
-			<View className="flex-row items-center px-5 pb-3 pt-4">
-				<Pressable
-					onPress={() => router.back()}
-					accessibilityRole="button"
-					accessibilityLabel="Volver"
-					hitSlop={8}
-					className="h-9 w-9 items-center justify-center"
-				>
-					<ArrowLeft size={24} color="#374151" />
-				</Pressable>
-				<Text
-					className="flex-1 text-center text-xl font-nunito-bold -ml-9"
-					style={{ color: BLUE }}
-				>
-					Preferencias de tareas
-				</Text>
-			</View>
+			<ScreenHeader title="Preferencias de tareas" onBack={() => router.back()} />
 
 			<ScrollView
 				className="flex-1"
-				contentContainerClassName="px-5 pb-32 pt-4"
+				contentContainerClassName="px-5 pb-32 pt-3"
 				showsVerticalScrollIndicator={false}
 			>
-				<Text className="mb-6 text-base font-nunito-regular leading-6 text-gray-500">
-					Estas preferencias ayudan a mejorar la asignación automática de
-					tareas.
-				</Text>
+				<View
+					className="mb-6 rounded-[28px] p-5"
+					style={brutalBox({ bg: FILLS.sun, offset: 4 })}
+				>
+					<Text className="text-[15px] font-nunito-semibold leading-6 text-ink">
+						Estas preferencias ayudan a mejorar la asignación automática de
+						tareas.
+					</Text>
+					<View className="mt-3 flex-row flex-wrap gap-2">
+						<LegendChip tone="mint" label="Me gusta">
+							<ThumbsUp size={14} color={INK} />
+						</LegendChip>
+						<LegendChip tone="peach" label="Prefiero evitarla">
+							<ThumbsDown size={14} color={INK} />
+						</LegendChip>
+					</View>
+				</View>
 
 				{loading ? (
 					<View className="items-center py-16">
 						<ActivityIndicator color={BLUE} />
 					</View>
 				) : preferences.length === 0 ? (
-					<View className="items-center gap-3 py-16">
-						<ListChecks size={40} color="#9CA3AF" />
-						<Text className="text-center text-base font-nunito-regular text-gray-500">
-							Aún no hay tareas en este hogar.
-						</Text>
-					</View>
+					<EmptyState
+						title="Aún no hay tareas en este hogar."
+						subtitle="Cuando el hogar tenga tareas, podrás decir cuáles prefieres."
+					/>
 				) : (
-					<View className="gap-4">
+					<View className="gap-3">
 						{preferences.map((pref) => (
 							<TaskPreferenceRow
 								key={pref.task_id}
@@ -161,8 +159,8 @@ export default function TaskPreferencesScreen() {
 									id: pref.task_id,
 									name: pref.task.name,
 									icon: ListChecks,
-									tint: "#EFF6FF",
-									iconColor: BLUE,
+									tint: FILLS.sky,
+									iconColor: INK,
 									value: scoreToValue(pref.score),
 								}}
 								value={scoreToValue(pref.score)}
@@ -172,46 +170,48 @@ export default function TaskPreferencesScreen() {
 					</View>
 				)}
 
-				{error ? (
-					<Text className="mt-4 text-center text-sm font-nunito-medium text-red-600">
-						{error}
-					</Text>
-				) : null}
+				{error ? <Notice message={error} className="mt-4" /> : null}
 
 				{saved && !isDirty ? (
-					<View className="mt-4 flex-row items-center justify-center gap-2">
-						<Check size={18} color="#1A7330" />
-						<Text
-							className="text-sm font-nunito-semibold"
-							style={{ color: "#1A7330" }}
-						>
-							Cambios guardados
-						</Text>
-					</View>
+					<Notice tone="success" message="Cambios guardados" className="mt-4" />
 				) : null}
 			</ScrollView>
 
 			{/* ── Botón Guardar: visible solo cuando hay cambios pendientes ── */}
 			{isDirty ? (
-				<View className="absolute inset-x-0 bottom-0 px-5 pb-8 pt-3">
-					<Pressable
+				<View
+					className="absolute inset-x-0 bottom-0 px-5 pb-8 pt-3"
+					style={{ backgroundColor: BACKGROUND }}
+				>
+					<Button
+						label="Guardar cambios"
 						onPress={handleSave}
-						disabled={saving}
-						accessibilityRole="button"
-						accessibilityLabel="Guardar cambios"
-						className="h-14 items-center justify-center rounded-2xl"
-						style={{ backgroundColor: BLUE, opacity: saving ? 0.6 : 1 }}
-					>
-						{saving ? (
-							<ActivityIndicator color="#FFFFFF" />
-						) : (
-							<Text className="text-base font-nunito-bold text-white">
-								Guardar cambios
-							</Text>
-						)}
-					</Pressable>
+						loading={saving}
+					/>
 				</View>
 			) : null}
+		</View>
+	);
+}
+
+function LegendChip({
+	tone,
+	label,
+	children,
+}: {
+	tone: "mint" | "peach";
+	label: string;
+	children: React.ReactNode;
+}) {
+	return (
+		<View
+			className="flex-row items-center gap-1.5 rounded-lg px-2.5 py-1"
+			style={{ backgroundColor: tone === "mint" ? FILLS.mint : FILLS.peach, borderWidth: 2, borderColor: OUTLINE }}
+		>
+			{children}
+			<Text className="text-[13px] font-nunito-black text-ink">
+				{label}
+			</Text>
 		</View>
 	);
 }

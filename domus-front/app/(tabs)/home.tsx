@@ -1,23 +1,20 @@
 import {
-	BottomSheetBackdrop,
 	BottomSheetModal,
 	BottomSheetModalProvider,
 	BottomSheetView,
 } from "@gorhom/bottom-sheet";
 import { useFocusEffect, useRouter } from "expo-router";
 import {
-	Calendar1,
+	CalendarDays,
+	Check,
 	ChevronDown,
-	ChevronRight,
 	Clock,
-	Home as HomeIcon,
 	Plus,
 	Users as UsersIcon,
 } from "lucide-react-native";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
 	ActivityIndicator,
-	LayoutAnimation,
 	Platform,
 	Pressable,
 	ScrollView,
@@ -28,11 +25,35 @@ import {
 
 import axios from "@/api/axios";
 import { getPet } from "@/api/virtual-pet";
+import { EmptyState } from "@/components/empty-state";
 import { PetDisplay } from "@/components/home/pet-display";
-import { BACKGROUND } from "@/constants/colors";
-import { HomeItem, Task } from "@/constants/types";
+import {
+	HouseholdOption,
+	HouseholdSwitcher,
+	SheetAction,
+} from "@/components/household/household-switcher";
+import { IconTile } from "@/components/ui/icon-tile";
+import {
+	SheetBackdrop,
+	sheetBackgroundStyle,
+	sheetHandleIndicatorStyle,
+	SheetTitle,
+} from "@/components/ui/sheet";
+import {
+	BACKGROUND,
+	BLUE,
+	brutalBox,
+	FILLS,
+	hardShadow,
+	INK,
+	OUTLINE,
+	TONES,
+} from "@/constants/colors";
+import { HomeItem } from "@/constants/types";
+import { buildDateBadge, toDateKey } from "@/helpers/date-badge";
 import { useAuthStore } from "@/store/auth-store";
 import { useHomeStore } from "@/store/home-store";
+import { animateNextLayout } from "@/utils/motion";
 
 // Habilitar LayoutAnimation en Android (para el desplegable)
 if (
@@ -42,6 +63,15 @@ if (
 	UIManager.setLayoutAnimationEnabledExperimental(true);
 }
 
+// Fila de GET /task-occurrences tal como la consume esta pantalla (ocurrencia
+// con su plantilla anidada en `task`).
+type HomeOccurrence = {
+	id: string;
+	due_date: string;
+	due_time?: string | null;
+	task: { name: string };
+};
+
 export default function DashboardScreen() {
 	const router = useRouter();
 	const { user } = useAuthStore();
@@ -49,8 +79,8 @@ export default function DashboardScreen() {
 	const sheetRef = useRef<BottomSheetModal>(null);
 
 	const [homes, setHomes] = useState<HomeItem[]>([]);
-	const [upcoming, setUpcoming] = useState<Task[]>([]);
-	const [completedToday, setCompletedToday] = useState<Task[]>([]);
+	const [upcoming, setUpcoming] = useState<HomeOccurrence[]>([]);
+	const [completedToday, setCompletedToday] = useState<HomeOccurrence[]>([]);
 	const [showCompleted, setShowCompleted] = useState(false);
 	const [isLoading, setIsLoading] = useState(true);
 	const [petName, setPetName] = useState("");
@@ -68,6 +98,13 @@ export default function DashboardScreen() {
 		month: "long",
 		year: "numeric",
 	});
+
+	const { todayKey, tomorrowKey } = useMemo(() => {
+		const now = new Date();
+		const tomorrow = new Date(now);
+		tomorrow.setDate(now.getDate() + 1);
+		return { todayKey: toDateKey(now), tomorrowKey: toDateKey(tomorrow) };
+	}, []);
 
 	useEffect(() => {
 		axios
@@ -124,25 +161,13 @@ export default function DashboardScreen() {
 
 	const openHomeSelector = useCallback(() => sheetRef.current?.present(), []);
 
-	const renderBackdrop = useCallback(
-		(props: any) => (
-			<BottomSheetBackdrop
-				{...props}
-				disappearsOnIndex={-1}
-				appearsOnIndex={0}
-				pressBehavior="close"
-			/>
-		),
-		[]
-	);
-
 	const handleSelectHome = (home: HomeItem) => {
 		selectHome(home);
 		sheetRef.current?.dismiss();
 	};
 
 	const toggleCompleted = () => {
-		LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+		animateNextLayout();
 		setShowCompleted((p) => !p);
 	};
 
@@ -163,92 +188,130 @@ export default function DashboardScreen() {
 			<BottomSheetModalProvider>
 				<ScrollView
 					className="flex-1"
-					contentContainerClassName="px-5 pt-4 pb-8"
+					contentContainerClassName="px-5 pt-3 pb-12"
 					showsVerticalScrollIndicator={false}
 					style={{ backgroundColor: BACKGROUND }}
 				>
 					{/* ── Selector de casa ── */}
-					<Pressable
+					<HouseholdSwitcher
+						name={activeHome?.name ?? "Selecciona un hogar"}
 						onPress={openHomeSelector}
-						className="flex-row items-center gap-1 mb-3"
-					>
-						<Text className="text-base font-nunito-bold text-gray-900">
-							{(() => {
-								const home = households?.find((h) => h.id === householdIdSelected);
-								return home
-									? `${home.name} - ${home.points} pts`
-									: "Selecciona un hogar";
-							})()}
-						</Text>
-						<ChevronDown size={18} color="#374151" />
-					</Pressable>
+					/>
 
-					{/* ── Saludo ── */}
-					<Text className="text-[26px] font-nunito-extrabold text-gray-900">
-						{greeting}, {user?.name}
-					</Text>
-					<Text className="text-sm font-nunito text-gray-500 capitalize mb-6">
-						{todayLabel}
-					</Text>
+					{/* ── Saludo + resumen del hogar ── */}
+					<View
+						className="mt-5 rounded-[32px] px-6 pb-6 pt-6"
+						style={brutalBox({ bg: FILLS.sky, offset: 5 })}
+					>
+						<Text className="text-base font-nunito-extrabold text-ink">
+							{greeting},
+						</Text>
+						<Text
+							className="text-[34px] font-nunito-black leading-[42px] text-ink"
+							numberOfLines={2}
+							accessibilityRole="header"
+						>
+							{user?.name}
+						</Text>
+						<Text className="mt-0.5 text-sm font-nunito-bold capitalize text-ink">
+							{todayLabel}
+						</Text>
+
+						{!isLoading ? (
+							<View className="mt-5 flex-row flex-wrap gap-2">
+								<SummaryChip
+									tone="sun"
+									value={upcoming.length}
+									label={upcoming.length === 1 ? "pendiente para ti" : "pendientes para ti"}
+								/>
+								<SummaryChip
+									tone="mint"
+									value={completedToday.length}
+									label={completedToday.length === 1 ? "hecha hoy en casa" : "hechas hoy en casa"}
+								/>
+							</View>
+						) : null}
+					</View>
 
 					{/* ── Próximas tareas ── */}
-					<View className="flex-row items-center justify-between mb-3">
-						<Text className="text-xl font-nunito-extrabold text-gray-900">
+					<View className="mb-3 mt-8 flex-row items-center justify-between">
+						<Text
+							className="text-2xl font-nunito-black text-ink"
+							accessibilityRole="header"
+						>
 							Próximas tareas
 						</Text>
-						<Pressable onPress={() => router.push("/tasks")}>
-							<Text className="text-sm font-nunito-semibold text-blue-600">
+						<Pressable
+							onPress={() => router.push("/tasks")}
+							accessibilityRole="link"
+							className="min-h-[44px] justify-center px-1"
+						>
+							<Text className="text-[15px] font-nunito-black text-brand-ink underline">
 								Ver todas
 							</Text>
 						</Pressable>
 					</View>
 
 					{isLoading ? (
-						<ActivityIndicator color="#2563EB" className="my-8" />
-					) : upcoming.length === 0 ? (
-						<View className="bg-white rounded-2xl p-6 items-center mb-6">
-							<Text className="text-sm font-nunito text-gray-400 text-center">
-								No tienes tareas pendientes. ¡Buen trabajo!
-							</Text>
+						<View className="items-center py-10">
+							<ActivityIndicator color={BLUE} />
 						</View>
+					) : upcoming.length === 0 ? (
+						<EmptyState
+							tone="mint"
+							title="¡Buen trabajo!"
+							subtitle="No tienes tareas pendientes."
+						/>
 					) : (
-						<View className="gap-3 mb-6">
+						<View className="gap-3">
 							{upcoming.map((task) => (
-								<TaskRow key={task.id} task={task} />
+								<TaskRow
+									key={task.id}
+									task={task}
+									todayKey={todayKey}
+									tomorrowKey={tomorrowKey}
+								/>
 							))}
 						</View>
 					)}
 
 					{/* ── Completadas hoy (desplegable) ── */}
 					{completedToday.length > 0 && (
-						<View className="bg-white rounded-2xl mb-6 overflow-hidden">
+						<View
+							className="mt-5 overflow-hidden rounded-3xl"
+							style={brutalBox({ bg: TONES.mint.wash, offset: 0 })}
+						>
 							<Pressable
 								onPress={toggleCompleted}
-								className="flex-row items-center gap-2 px-4 py-4"
+								accessibilityRole="button"
+								accessibilityState={{ expanded: showCompleted }}
+								className="min-h-[56px] flex-row items-center gap-3 px-4 py-3"
 							>
-								<ChevronRight
-									size={18}
-									color="#6B7280"
-									style={{
-										transform: [{ rotate: showCompleted ? "90deg" : "0deg" }],
-									}}
-								/>
-								<Text className="text-sm font-nunito-semibold text-gray-700">
+								<IconTile bg={FILLS.mint} size={32} round>
+									<Check size={16} color={INK} strokeWidth={3.5} />
+								</IconTile>
+								<Text className="flex-1 text-[15px] font-nunito-black text-ink">
 									Completadas hoy ({completedToday.length})
 								</Text>
+								<View
+									style={{
+										transform: [{ rotate: showCompleted ? "180deg" : "0deg" }],
+									}}
+								>
+									<ChevronDown size={20} color={INK} strokeWidth={2.75} />
+								</View>
 							</Pressable>
 
 							{showCompleted && (
-								<View className="px-4 pb-4 gap-3">
+								<View className="gap-2.5 px-4 pb-4">
 									{completedToday.map((task) => (
 										<View
 											key={task.id}
-											className="flex-row items-center gap-3"
+											className="flex-row items-center gap-3 rounded-2xl px-3 py-2.5"
+											style={brutalBox({ offset: 0 })}
 										>
-											<View className="w-5 h-5 rounded-md bg-blue-600 items-center justify-center">
-												<Text className="text-white text-[11px]">✓</Text>
-											</View>
-											<Text className="text-sm font-nunito text-gray-400 line-through flex-1">
+											<Check size={16} color={INK} strokeWidth={3} />
+											<Text className="flex-1 text-[15px] font-nunito-semibold text-ink-muted line-through">
 												{task.task.name}
 											</Text>
 										</View>
@@ -258,61 +321,46 @@ export default function DashboardScreen() {
 						</View>
 					)}
 
-					<PetDisplay
-						points={Number(activeHome?.points ?? 0)}
-						hasCompletionsToday={completedToday.length > 0}
-						petName={petName}
-						homeId={householdIdSelected}
-						onNameSaved={setPetName}
-					/>
+					{/* ── Mascota del hogar ── */}
+					<View className="mt-9">
+						<PetDisplay
+							points={Number(activeHome?.points ?? 0)}
+							hasCompletionsToday={completedToday.length > 0}
+							petName={petName}
+							homeId={householdIdSelected}
+							onNameSaved={setPetName}
+						/>
+					</View>
 				</ScrollView>
 
 				{/* ── Bottom Sheet: selector de casa ── */}
 				<BottomSheetModal
 					ref={sheetRef}
 					enableDynamicSizing
-					backdropComponent={renderBackdrop}
-					handleIndicatorStyle={{ backgroundColor: "#D1D5DB" }}
+					backdropComponent={SheetBackdrop}
+					backgroundStyle={sheetBackgroundStyle}
+					handleIndicatorStyle={sheetHandleIndicatorStyle}
 				>
-					<BottomSheetView className="px-5 pt-2 pb-10">
-						<Text className="text-lg font-nunito-extrabold text-gray-900 mb-4">
-							Tus hogares
-						</Text>
+					<BottomSheetView className="px-5 pb-10 pt-2">
+						<SheetTitle title="Tus hogares" />
 
-						<View className="gap-2 mb-4">
-							{homes.map((home) => {
-								const isSelected = home.id === householdIdSelected;
-								return (
-									<Pressable
-										key={home.id}
-										onPress={() => handleSelectHome(home)}
-										className={`flex-row items-center gap-3 px-4 py-3 rounded-xl border ${isSelected
-											? "border-blue-600 bg-blue-50"
-											: "border-gray-200 bg-white"
-											}`}
-									>
-										<View className="w-9 h-9 rounded-lg bg-blue-100 items-center justify-center">
-											<HomeIcon size={18} color="#2563EB" />
-										</View>
-										<Text
-											className={`text-base flex-1 ${isSelected
-												? "font-nunito-bold text-blue-700"
-												: "font-nunito-semibold text-gray-800"
-												}`}
-										>
-											{home.name}
-										</Text>
-										{isSelected && (
-											<Text className="text-blue-600 font-nunito-bold">✓</Text>
-										)}
-									</Pressable>
-								);
-							})}
+						<View className="mb-4 gap-2">
+							{homes.map((home) => (
+								<HouseholdOption
+									key={home.id}
+									name={home.name}
+									selected={home.id === householdIdSelected}
+									onPress={() => handleSelectHome(home)}
+								/>
+							))}
 						</View>
 
 						{/* Acciones: crear / unirse */}
-						<View className="gap-2 border-t border-gray-100 pt-4">
-							<Pressable
+						<View className="gap-1 pt-3" style={{ borderTopWidth: 2, borderTopColor: OUTLINE, borderStyle: "dashed" }}>
+							<SheetAction
+								tint={BLUE}
+								icon={<Plus size={20} color="#fff" strokeWidth={2.75} />}
+								label="Crear un hogar"
 								onPress={() => {
 									sheetRef.current?.dismiss();
 									router.push({
@@ -322,17 +370,11 @@ export default function DashboardScreen() {
 										},
 									});
 								}}
-								className="flex-row items-center gap-3 px-4 py-3"
-							>
-								<View className="w-9 h-9 rounded-lg bg-blue-600 items-center justify-center">
-									<Plus size={18} color="#fff" />
-								</View>
-								<Text className="text-base font-nunito-semibold text-gray-800">
-									Crear un hogar
-								</Text>
-							</Pressable>
-
-							<Pressable
+							/>
+							<SheetAction
+								tint={FILLS.mint}
+								icon={<UsersIcon size={20} color={INK} />}
+								label="Unirme a un hogar"
 								onPress={() => {
 									sheetRef.current?.dismiss();
 									router.push({
@@ -342,15 +384,7 @@ export default function DashboardScreen() {
 										},
 									});
 								}}
-								className="flex-row items-center gap-3 px-4 py-3"
-							>
-								<View className="w-9 h-9 rounded-lg bg-gray-100 items-center justify-center">
-									<UsersIcon size={18} color="#374151" />
-								</View>
-								<Text className="text-base font-nunito-semibold text-gray-800">
-									Unirme a un hogar
-								</Text>
-							</Pressable>
+							/>
 						</View>
 					</BottomSheetView>
 				</BottomSheetModal>
@@ -359,37 +393,73 @@ export default function DashboardScreen() {
 	);
 }
 
-function TaskRow({ task }: { task: Task }) {
+function SummaryChip({
+	tone,
+	value,
+	label,
+}: {
+	tone: "sun" | "mint";
+	value: number;
+	label: string;
+}) {
 	return (
-		<View className="bg-white rounded-2xl p-4 flex-row items-center gap-3">
-			<View className="w-6 h-6 rounded-md border-2 border-gray-300" />
+		<View
+			className="flex-row items-center gap-1.5 rounded-xl py-1 pl-1 pr-3"
+			style={[brutalBox({ offset: 0 }), hardShadow(2)]}
+		>
+			<View
+				className="h-7 min-w-[28px] items-center justify-center rounded-lg px-1.5"
+				style={{ backgroundColor: FILLS[tone], borderWidth: 2, borderColor: OUTLINE }}
+			>
+				<Text className="text-sm font-nunito-black text-ink">{value}</Text>
+			</View>
+			<Text className="text-sm font-nunito-extrabold text-ink">{label}</Text>
+		</View>
+	);
+}
+
+function TaskRow({
+	task,
+	todayKey,
+	tomorrowKey,
+}: {
+	task: HomeOccurrence;
+	todayKey: string;
+	tomorrowKey: string;
+}) {
+	const dateLabel = buildDateBadge(
+		task.due_date ? String(task.due_date).slice(0, 10) : "",
+		todayKey,
+		tomorrowKey,
+	);
+	const fill =
+		dateLabel === "Atrasada"
+			? FILLS.peach
+			: dateLabel === "Hoy"
+				? FILLS.sun
+				: FILLS.sky;
+
+	return (
+		<View
+			className="flex-row items-center gap-3 rounded-3xl px-4 py-3.5"
+			style={brutalBox({ offset: 4 })}
+		>
+			<IconTile bg={fill} size={44}>
+				<CalendarDays size={20} color={INK} strokeWidth={2.5} />
+			</IconTile>
 			<View className="flex-1">
-				<Text className="text-base font-nunito-semibold text-gray-900 mb-1">
+				<Text className="text-base font-nunito-extrabold leading-6 text-ink" numberOfLines={2}>
 					{task.task.name}
 				</Text>
-				<View className="flex-row items-center gap-3">
+				<View className="mt-0.5 flex-row items-center gap-3">
+					<Text className="text-[13px] font-nunito-black text-ink">
+						{dateLabel}
+					</Text>
 					<View className="flex-row items-center gap-1">
-						{
-							!task.due_time ?
-								(
-									<>
-
-										<Clock size={13} color="#EF4444" />
-										<Text className="text-xs font-nunito text-red-500">
-											{task.due_time ?? "Sin hora"}
-										</Text>
-									</>
-								)
-								:
-								(
-									<>
-										<Calendar1 size={13} color="#6B7280" />
-										<Text className="text-xs font-nunito text-gray-400">
-											{task.due_date}
-										</Text>
-									</>
-								)
-						}
+						<Clock size={13} color={INK} />
+						<Text className="text-[13px] font-nunito-bold text-ink-soft">
+							{task.due_time ? task.due_time.slice(0, 5) : "Sin hora"}
+						</Text>
 					</View>
 				</View>
 			</View>

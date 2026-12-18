@@ -1,12 +1,46 @@
 import { Tabs, useRouter } from "expo-router";
-import { CheckSquare, Home, Plus,Settings, Users } from "lucide-react-native";
+import { CheckSquare, Home, Plus, Settings, Users } from "lucide-react-native";
 import React from "react";
-import { Platform,Pressable, View } from "react-native";
+import { Platform, View } from "react-native";
 
 import { HapticTab } from "@/components/haptic-tab";
+import { Pressable } from "@/components/ui/pressable";
+import {
+	BLUE,
+	brutalBox,
+	INK,
+	INK_SOFT,
+	OUTLINE,
+	pressedShift,
+	SELECTED,
+	SURFACE,
+} from "@/constants/colors";
 
-const ACTIVE = "#2563EB";
-const INACTIVE = "#9CA3AF";
+const FAB_SIZE = 60;
+
+// Ícono de pestaña: la activa se marca con una pastilla amarilla contorneada.
+function TabIcon({
+	Icon,
+	color,
+	focused,
+}: {
+	Icon: typeof Home;
+	color: string;
+	focused: boolean;
+}) {
+	return (
+		<View
+			className="h-8 w-14 items-center justify-center rounded-xl"
+			style={{
+				backgroundColor: focused ? SELECTED : "transparent",
+				borderWidth: 2,
+				borderColor: focused ? OUTLINE : "transparent",
+			}}
+		>
+			<Icon size={22} color={color} strokeWidth={focused ? 2.5 : 2} />
+		</View>
+	);
+}
 
 export default function TabLayout() {
   const router = useRouter();
@@ -17,19 +51,24 @@ export default function TabLayout() {
         screenOptions={{
           headerShown: false,
           tabBarButton: HapticTab,
-          tabBarActiveTintColor: ACTIVE,
-          tabBarInactiveTintColor: INACTIVE,
+          tabBarActiveTintColor: INK,
+          tabBarInactiveTintColor: INK_SOFT,
           tabBarShowLabel: true,
           tabBarLabelStyle: {
-            fontFamily: "Nunito_600SemiBold",
-            fontSize: 11,
+            fontFamily: "Nunito_800ExtraBold",
+            fontSize: 12,
+            marginTop: 2,
           },
           tabBarStyle: {
-            height: Platform.OS === "ios" ? 88 : 64,
-            paddingTop: 6,
+            height: Platform.OS === "ios" ? 88 : 66,
+            paddingTop: 8,
             paddingBottom: Platform.OS === "ios" ? 28 : 8,
-            backgroundColor: "#fff",
-            borderTopColor: "#F1F5F9",
+            backgroundColor: SURFACE,
+            borderTopColor: OUTLINE,
+            borderTopWidth: 2,
+            // Sin elevación: en Android la barra quedaría por encima del FAB.
+            elevation: 0,
+            shadowOpacity: 0,
           },
         }}
       >
@@ -43,7 +82,9 @@ export default function TabLayout() {
           name="home"
           options={{
             title: "Inicio",
-            tabBarIcon: ({ color }) => <Home size={24} color={color} />,
+            tabBarIcon: ({ color, focused }) => (
+              <TabIcon Icon={Home} color={color} focused={focused} />
+            ),
           }}
         />
 
@@ -52,26 +93,20 @@ export default function TabLayout() {
           name="tasks"
           options={{
             title: "Tareas",
-            tabBarIcon: ({ color }) => <CheckSquare size={24} color={color} />,
+            tabBarIcon: ({ color, focused }) => (
+              <TabIcon Icon={CheckSquare} color={color} focused={focused} />
+            ),
           }}
         />
-
-        {/* Espacio vacío en el centro para que el FAB flotante no tape un ícono.
-            Es una "tab" oculta que solo reserva el hueco visual. */}
-        {/* <Tabs.Screen
-          name="__fab_spacer"
-          options={{
-            title: "",
-            tabBarButton: () => <View className="flex-1" />,
-          }}
-        /> */}
 
         {/* Familia → family.tsx */}
         <Tabs.Screen
           name="family"
           options={{
             title: "Familia",
-            tabBarIcon: ({ color }) => <Users size={24} color={color} />,
+            tabBarIcon: ({ color, focused }) => (
+              <TabIcon Icon={Users} color={color} focused={focused} />
+            ),
           }}
         />
 
@@ -80,7 +115,9 @@ export default function TabLayout() {
           name="profile"
           options={{
             title: "Perfil",
-            tabBarIcon: ({ color }) => <Settings size={24} color={color} />,
+            tabBarIcon: ({ color, focused }) => (
+              <TabIcon Icon={Settings} color={color} focused={focused} />
+            ),
           }}
         />
       </Tabs>
@@ -88,13 +125,24 @@ export default function TabLayout() {
       {/* ── FAB flotante: encima de la barra, sin ser una tab ── */}
       <Pressable
         onPress={() => router.push("/tasks/create")}
-        className="absolute self-center w-14 h-14 rounded-full bg-blue-600 items-center justify-center shadow-lg shadow-blue-600/40 active:bg-blue-700"
-        style={{
-          bottom: Platform.OS === "ios" ? 46 : 40,
-        }}
+        accessibilityRole="button"
+        accessibilityLabel="Crear tarea"
+        className="absolute self-center items-center justify-center"
+        style={({ pressed }) => [
+          {
+            bottom: Platform.OS === "ios" ? 44 : 38,
+            width: FAB_SIZE,
+            height: FAB_SIZE,
+            borderRadius: 20,
+            zIndex: 10,
+          },
+          brutalBox({ bg: BLUE, offset: 4 }),
+          pressedShift(pressed, 4),
+        ]}
       >
-        <Plus size={28} color="#fff" strokeWidth={2.5} />
+        <Plus size={30} color="#fff" strokeWidth={3} />
       </Pressable>
     </View>
   );
 }
+

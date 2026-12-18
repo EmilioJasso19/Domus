@@ -1,17 +1,15 @@
-import { Ionicons } from "@expo/vector-icons";
 import {
-	BottomSheetBackdrop,
 	BottomSheetModal,
 	BottomSheetModalProvider,
 	BottomSheetTextInput,
 	BottomSheetView,
 } from "@gorhom/bottom-sheet";
 import {  useLocalSearchParams,useRouter } from "expo-router";
-import { useCallback, useRef, useState } from "react";
+import { ChevronRight, Home as HomeIcon, KeyRound, Users } from "lucide-react-native";
+import { type ReactNode, useCallback, useRef, useState } from "react";
 import {
 	ActivityIndicator,
 	Keyboard,
-	Pressable,
 	ScrollView,
 	Text,
 	View,
@@ -19,7 +17,29 @@ import {
 import Toast from "react-native-toast-message";
 
 import axios from "@/api/axios";
-import { BLUE } from "@/constants/colors";
+import { Mascot } from "@/components/mascot/mascot";
+import { Button } from "@/components/ui/button";
+import { IconTile } from "@/components/ui/icon-tile";
+import { Pressable } from "@/components/ui/pressable";
+import {
+	SheetBackdrop,
+	sheetBackgroundStyle,
+	sheetHandleIndicatorStyle,
+	SheetTitle,
+} from "@/components/ui/sheet";
+import {
+	BACKGROUND,
+	BLUE,
+	brutalBox,
+	FILLS,
+	hardShadow,
+	INK,
+	PLACEHOLDER,
+	pressedShift,
+	SURFACE,
+	type Tone,
+	TONE_FILL,
+} from "@/constants/colors";
 import { useAuthStore } from "@/store/auth-store";
 import { useHomeStore } from "@/store/home-store";
 
@@ -47,18 +67,6 @@ export default function SetupHouseholdScreen() {
 		Keyboard.dismiss();
 		sheetRef.current?.dismiss();
 	}, []);
-
-	const renderBackdrop = useCallback(
-		(props: any) => (
-			<BottomSheetBackdrop
-				{...props}
-				disappearsOnIndex={-1}
-				appearsOnIndex={0}
-				pressBehavior="close"
-			/>
-		),
-		[],
-	);
 
 	const handleSubmit = async () => {
 		const trimmed = value.trim();
@@ -133,8 +141,11 @@ export default function SetupHouseholdScreen() {
 
 	if (!user) {
 		return (
-			<View className="flex-1 items-center justify-center bg-slate-50">
-				<ActivityIndicator size="large" color="#3B82F6" />
+			<View
+				className="flex-1 items-center justify-center"
+				style={{ backgroundColor: BACKGROUND }}
+			>
+				<ActivityIndicator size="large" color={BLUE} />
 			</View>
 		);
 	}
@@ -143,114 +154,165 @@ export default function SetupHouseholdScreen() {
 		<View className="flex-1">
 			<BottomSheetModalProvider>
 				<ScrollView
-					className="flex-1 bg-slate-50"
-					contentContainerClassName="px-6 pt-16 pb-12"
+					className="flex-1"
+					style={{ backgroundColor: BACKGROUND }}
+					contentContainerClassName="px-5 pt-6 pb-32"
 					showsVerticalScrollIndicator={false}
 				>
-					{/* Brand */}
-					<Text className="text-center text-[17px] font-nunito-bold text-blue-600 mb-8">
-						Domus
-					</Text>
-
-					{/* Title + subtitle */}
-					<View className="items-center mb-10">
-						<Text className="text-[28px] font-nunito-extrabold text-gray-900 mb-2">
+					{/* Bienvenida con la mascota */}
+					<View
+						className="items-center rounded-[32px] px-6 pb-7 pt-6"
+						style={brutalBox({ bg: TONE_FILL.lilac, offset: 5 })}
+					>
+						<View className="rounded-3xl" style={[brutalBox({ offset: 0 }), hardShadow(4)]}>
+							<Mascot mood="greeting" size={124} />
+						</View>
+						<Text
+							className="mt-4 text-center text-[30px] font-nunito-black leading-9 text-ink"
+							accessibilityRole="header"
+						>
 							Casi listo, {user.name}
 						</Text>
-						<Text className="text-md font-nunito text-gray-500 text-center leading-6">
+						<Text className="mt-2 text-center text-[15px] font-nunito-semibold leading-6 text-ink">
 							Para empezar, necesitamos saber si ya tienes un hogar configurado o
 							si quieres empezar uno nuevo.
 						</Text>
 					</View>
 
-					{/* Opción: Crear hogar */}
-					<Pressable
-						onPress={() => openSheet("create")}
-						className="bg-white border border-gray-200 rounded-2xl p-5 mb-4 active:bg-gray-50"
-					>
-						<View className="w-12 h-12 rounded-xl bg-blue-600 items-center justify-center mb-4">
-							<Ionicons name="home" size={22} color="#fff" />
-						</View>
-						<Text className="text-lg font-nunito-bold text-gray-900 mb-1">
-							Crear hogar
-						</Text>
-						<Text className="text-sm font-nunito text-gray-500 leading-5">
-							Empieza un nuevo espacio desde cero y conviértete en el
-							administrador.
-						</Text>
-					</Pressable>
+					<Text className="mb-3 mt-9 text-2xl font-nunito-black text-ink">
+						¿Cómo quieres empezar?
+					</Text>
 
-					{/* Opción: Unirme a un hogar */}
-					<Pressable
-						onPress={() => openSheet("join")}
-						className="bg-white border border-gray-200 rounded-2xl p-5 active:bg-gray-50"
-					>
-						<View className="w-12 h-12 rounded-xl bg-gray-100 items-center justify-center mb-4">
-							<Ionicons name="people" size={22} color="#374151" />
-						</View>
-						<Text className="text-lg font-nunito-bold text-gray-900 mb-1">
-							Unirme a un hogar
-						</Text>
-						<Text className="text-sm font-nunito text-gray-500 leading-5">
-							Ingresa con un código de invitación enviado por un miembro de tu
-							familia.
-						</Text>
-					</Pressable>
+					<View className="gap-3">
+						<SetupOption
+							tone="blue"
+							icon={<HomeIcon size={24} color={SURFACE} strokeWidth={2.5} />}
+							iconBg={BLUE}
+							title="Crear hogar"
+							description="Empieza un nuevo espacio desde cero y conviértete en el administrador."
+							onPress={() => openSheet("create")}
+						/>
+						<SetupOption
+							tone="mint"
+							icon={<Users size={24} color={INK} strokeWidth={2.5} />}
+							iconBg={FILLS.mint}
+							title="Unirme a un hogar"
+							description="Ingresa con un código de invitación enviado por un miembro de tu familia."
+							onPress={() => openSheet("join")}
+						/>
+					</View>
 				</ScrollView>
 
 				<BottomSheetModal
 					ref={sheetRef}
 					enableDynamicSizing
-					backdropComponent={renderBackdrop}
+					backdropComponent={SheetBackdrop}
+					backgroundStyle={sheetBackgroundStyle}
+					handleIndicatorStyle={sheetHandleIndicatorStyle}
 					keyboardBehavior="interactive"
 					keyboardBlurBehavior="restore"
 					android_keyboardInputMode="adjustPan"
-					handleIndicatorStyle={{ backgroundColor: "#D1D5DB" }}
 				>
-					<BottomSheetView className="px-6 pt-2 pb-10">
-						<Text className="text-xl font-nunito-extrabold text-gray-900 mb-1">
-							{isCreate ? "Crear hogar" : "Unirme a un hogar"}
-						</Text>
-						<Text className="text-sm font-nunito text-gray-500 mb-5">
-							{isCreate
-								? "Elige un nombre para identificar tu hogar."
-								: "Ingresa el código que te compartieron."}
-						</Text>
-
-						<Text className="text-sm font-nunito-semibold text-gray-700 mb-2">
-							{isCreate ? "Nombre del hogar" : "Código de invitación"}
-						</Text>
-						<BottomSheetTextInput
-							value={value}
-							onChangeText={setValue}
-							placeholder={isCreate ? "Ej. Casa de los Pérez" : "Ej. A1B2C3"}
-							placeholderTextColor="#9CA3AF"
-							autoCapitalize={isCreate ? "words" : "characters"}
-							autoCorrect={false}
-							autoFocus
-							onFocus={() => setInputFocused(true)}
-							onBlur={() => setInputFocused(false)}
-							className={`border ${inputFocused ? "" : "border-gray-200"} rounded-xl px-4 h-14 text-base font-nunito text-gray-900 bg-gray-50`}
-							style={inputFocused ? { borderColor: BLUE } : undefined}
+					<BottomSheetView className="px-6 pb-10 pt-2">
+						<SheetTitle
+							title={isCreate ? "Crear hogar" : "Unirme a un hogar"}
+							subtitle={
+								isCreate
+									? "Elige un nombre para identificar tu hogar."
+									: "Ingresa el código que te compartieron."
+							}
 						/>
 
-						<Pressable
-							onPress={handleSubmit}
-							disabled={isLoading}
-							className={`bg-blue-600 rounded-2xl h-14 items-center justify-center mt-6 ${isLoading ? "opacity-70" : ""
-								}`}
+						<Text className="mb-2 text-[15px] font-nunito-extrabold text-ink">
+							{isCreate ? "Nombre del hogar" : "Código de invitación"}
+						</Text>
+						<View
+							className="h-14 flex-row items-center gap-3 rounded-2xl px-4"
+							style={brutalBox({ offset: inputFocused ? 3 : 0, shadowColor: BLUE })}
 						>
-							{isLoading ? (
-								<ActivityIndicator color="#fff" />
+							{isCreate ? (
+								<HomeIcon size={19} color={inputFocused ? BLUE : INK} />
 							) : (
-								<Text className="text-white text-base font-nunito-bold tracking-wide">
-									{isCreate ? "Crear hogar" : "Unirme"}
-								</Text>
+								<KeyRound size={19} color={inputFocused ? BLUE : INK} />
 							)}
-						</Pressable>
+							<BottomSheetTextInput
+								value={value}
+								onChangeText={setValue}
+								placeholder={isCreate ? "Ej. Casa de los Pérez" : "Ej. A1B2C3"}
+								placeholderTextColor={PLACEHOLDER}
+								autoCapitalize={isCreate ? "words" : "characters"}
+								autoCorrect={false}
+								autoFocus
+								accessibilityLabel={isCreate ? "Nombre del hogar" : "Código de invitación"}
+								onFocus={() => setInputFocused(true)}
+								onBlur={() => setInputFocused(false)}
+								style={{
+									flex: 1,
+									height: "100%",
+									fontFamily: isCreate ? "Nunito_600SemiBold" : "Nunito_800ExtraBold",
+									fontSize: 16,
+									letterSpacing: isCreate ? 0 : 2,
+									color: INK,
+								}}
+							/>
+						</View>
+
+						<Button
+							label={isCreate ? "Crear hogar" : "Unirme"}
+							onPress={handleSubmit}
+							loading={isLoading}
+							className="mt-6"
+						/>
 					</BottomSheetView>
 				</BottomSheetModal>
 			</BottomSheetModalProvider>
 		</View>
+	);
+}
+
+// Opción de inicio: bloque de color con ícono, título y descripción.
+function SetupOption({
+	tone,
+	icon,
+	iconBg,
+	title,
+	description,
+	onPress,
+}: {
+	tone: Tone;
+	icon: ReactNode;
+	iconBg: string;
+	title: string;
+	description: string;
+	onPress: () => void;
+}) {
+	return (
+		<Pressable
+			onPress={onPress}
+			accessibilityRole="button"
+			accessibilityLabel={title}
+			accessibilityHint={description}
+			className="flex-row items-center gap-4 rounded-[28px] p-5"
+			style={({ pressed }) => [
+				brutalBox({ bg: SURFACE, offset: 4 }),
+				pressedShift(pressed, 4),
+			]}
+		>
+			<IconTile bg={iconBg} size={56}>
+				{icon}
+			</IconTile>
+			<View className="flex-1">
+				<View
+					className="mb-1 self-start rounded-md px-1.5"
+					style={{ backgroundColor: TONE_FILL[tone] }}
+				>
+					<Text className="text-lg font-nunito-black text-ink">{title}</Text>
+				</View>
+				<Text className="mt-0.5 text-sm font-nunito-semibold leading-5 text-ink-soft">
+					{description}
+				</Text>
+			</View>
+			<ChevronRight size={24} color={INK} strokeWidth={2.75} />
+		</Pressable>
 	);
 }

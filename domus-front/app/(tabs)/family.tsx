@@ -1,11 +1,9 @@
 import * as Clipboard from "expo-clipboard";
 import { useRouter } from "expo-router";
-import { LogOut, Plus } from "lucide-react-native";
+import { LogOut, UserPlus } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-	ActivityIndicator,
 	Alert,
-	Pressable,
 	RefreshControl,
 	ScrollView,
 	Share,
@@ -27,7 +25,9 @@ import { EmptyState } from "@/components/empty-state";
 import { FamilyInvitationCard } from "@/components/family/family-invitation-card";
 import { FamilyMembersSection } from "@/components/family/family-members-section";
 import { WeeklyActivitySection } from "@/components/family/weekly-activity-section";
-import { BACKGROUND, BLUE, ERROR } from "@/constants/colors";
+import { Button } from "@/components/ui/button";
+import { Notice } from "@/components/ui/notice";
+import { BACKGROUND, BLUE, ERROR, INK } from "@/constants/colors";
 import {
 	HomeItem,
 	HouseholdMember,
@@ -90,6 +90,12 @@ export default function FamilyScreen() {
 	);
 
 	const activeHome = home ?? fallbackHome;
+
+	// Mismo color por integrante que en Tareas (índice en la lista del hogar).
+	const colorIndexByUser = useMemo(
+		() => new Map(members.map((m, index) => [m.user_id, index] as const)),
+		[members],
+	);
 
 	const loadFamilyData = useCallback(
 		async (showRefresh = false) => {
@@ -307,98 +313,85 @@ export default function FamilyScreen() {
 					/>
 				}
 			>
-
-				<Text className="text-[26px] font-nunito-extrabold text-gray-900 mb-6">
-					Mi familia
-				</Text>
+				<View className="mb-5">
+					<Text
+						className="text-[34px] font-nunito-black leading-[42px] text-ink"
+						accessibilityRole="header"
+					>
+						Mi familia
+					</Text>
+					<Text className="text-[15px] font-nunito-bold text-ink-soft">
+						Quiénes hacen equipo en casa
+					</Text>
+				</View>
 
 				{!householdIdSelected ? (
 					<EmptyState title="Selecciona un hogar" subtitle="Cuando tengas un hogar activo, aquí verás el código de invitación y sus integrantes." />
 				) : (
 					<View className="gap-8">
 						<FamilyInvitationCard
-							householdName={activeHome?.name}
-							invitationCode={activeHome?.invitation_code}
-							isLoading={isLoading && !activeHome}
-							onCopy={handleCopyCode}
-							onShare={handleShareCode}
-							onRefreshCode={handleRefreshCode}
-							isRefreshingCode={isRefreshingCode}
-							isOwner={isOwner}
+								householdName={activeHome?.name}
+								invitationCode={activeHome?.invitation_code}
+								isLoading={isLoading && !activeHome}
+								onCopy={handleCopyCode}
+								onShare={handleShareCode}
+								onRefreshCode={handleRefreshCode}
+								isRefreshingCode={isRefreshingCode}
+								isOwner={isOwner}
+							/>
+
+						{error ? <Notice message={error} /> : null}
+
+						<View className="gap-3">
+							<FamilyMembersSection
+								members={members.map((m) => ({
+									...m,
+									role: pendingRoles.get(m.user_id) ?? m.role,
+								}))}
+								currentUserId={user?.id}
+								isLoading={isLoading}
+								isOwner={isOwner}
+								onToggleRole={handleToggleRole}
+								onExpel={handleExpelPrompt}
+							/>
+
+							<Button
+								variant="accent"
+								label="Invitar a alguien más"
+								accessibilityLabel="Invitar a alguien más"
+								icon={<UserPlus size={20} color={INK} strokeWidth={2.5} />}
+								onPress={handleShareCode}
+								disabled={!activeHome?.invitation_code}
+							/>
+						</View>
+
+						<WeeklyActivitySection
+							items={weeklyActivity}
+							colorIndexByUser={colorIndexByUser}
 						/>
 
-						{error ? (
-							<View className="rounded-2xl border border-red-100 bg-white p-4">
-								<Text className="text-base font-nunito text-red-600">
-									{error}
-								</Text>
-							</View>
-						) : null}
-
-						<FamilyMembersSection
-							members={members.map((m) => ({
-								...m,
-								role: pendingRoles.get(m.user_id) ?? m.role,
-							}))}
-							currentUserId={user?.id}
-							isLoading={isLoading}
-							isOwner={isOwner}
-							onToggleRole={handleToggleRole}
-							onExpel={handleExpelPrompt}
-						/>
-
-						<Pressable
-							onPress={handleShareCode}
-							disabled={!activeHome?.invitation_code}
-							accessibilityRole="button"
-							accessibilityLabel="Invitar a alguien más"
-							className="min-h-[56px] flex-row items-center justify-center gap-3 rounded-2xl border border-blue-200 bg-white active:bg-blue-50"
-						>
-							<Plus size={24} color={BLUE} />
-							<Text className="text-lg font-nunito-bold text-gray-900">
-								Invitar a alguien más
-							</Text>
-						</Pressable>
-
-						<WeeklyActivitySection items={weeklyActivity} />
-
-						<Pressable
+						<Button
+							variant="danger"
+							size="md"
+							label="Salir del hogar"
+							icon={<LogOut size={20} color={ERROR} />}
 							onPress={handleLeavePrompt}
-							accessibilityRole="button"
-							accessibilityLabel="Salir del hogar"
-							className="min-h-[48px] flex-row items-center justify-center gap-2 rounded-2xl active:bg-red-50"
-						>
-							<LogOut size={20} color={ERROR} />
-							<Text
-								className="text-base font-nunito-bold"
-								style={{ color: ERROR }}
-							>
-								Salir del hogar
-							</Text>
-						</Pressable>
+						/>
 					</View>
 				)}
 			</ScrollView>
 
 			{/* ── Botón Guardar: visible solo cuando hay cambios de rol pendientes ── */}
 			{hasRoleChanges ? (
-				<View className="absolute inset-x-0 bottom-0 px-5 pb-8 pt-3">
-					<Pressable
+				<View
+					className="absolute inset-x-0 bottom-0 px-5 pb-6 pt-3"
+					style={{ backgroundColor: BACKGROUND }}
+				>
+					<Button
+						label="Guardar cambios"
 						onPress={handleSaveRoles}
-						disabled={savingRoles}
-						accessibilityRole="button"
-						accessibilityLabel="Guardar cambios"
-						className="h-14 items-center justify-center rounded-2xl"
-						style={{ backgroundColor: BLUE, opacity: savingRoles ? 0.6 : 1 }}
-					>
-						{savingRoles ? (
-							<ActivityIndicator color="#FFFFFF" />
-						) : (
-							<Text className="text-base font-nunito-bold text-white">
-								Guardar cambios
-							</Text>
-						)}
-					</Pressable>
+						loading={savingRoles}
+					/>
 				</View>
 			) : null}
 		</View>

@@ -227,6 +227,13 @@ Always use style={{}} for:
 * opacity
 * rgba colors
 
+### Pressable with a style function
+
+NativeWind v4 silently drops a function `style` (`style={({ pressed }) => …}`)
+when the same `Pressable` also has a `className`: the element loses its size,
+background and position. Whenever `style` is a function, import `Pressable`
+from `@/components/ui/pressable` instead of `react-native`.
+
 ---
 
 ## Accessibility

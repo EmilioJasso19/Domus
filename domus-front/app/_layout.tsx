@@ -1,7 +1,7 @@
 import "react-native-reanimated";
 import "../global.css";
 
-import { Nunito_400Regular, Nunito_600SemiBold, Nunito_700Bold, Nunito_800ExtraBold,useFonts } from "@expo-google-fonts/nunito";
+import { Nunito_400Regular, Nunito_500Medium, Nunito_600SemiBold, Nunito_700Bold, Nunito_800ExtraBold, Nunito_900Black, useFonts } from "@expo-google-fonts/nunito";
 import { Stack, useRootNavigationState, useRouter, useSegments } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
@@ -12,6 +12,8 @@ import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Toast from 'react-native-toast-message';
 
+import { toastConfig } from "@/components/ui/toast-config";
+import { BACKGROUND } from "@/constants/colors";
 import { useAuthStore } from "@/store/auth-store";
 import { useHomeStore } from "@/store/home-store";
 import { registerForPushNotificationsAsync } from "@/utils/push-notifications";
@@ -76,13 +78,13 @@ function RootLayoutNav() {
 		// <ThemeProvider value={colorScheme === "dark" ? DarkTheme : DefaultTheme}>
 		<KeyboardProvider>
 			<GestureHandlerRootView className="flex-1">
-				<SafeAreaView className="flex-1">
-					<Stack screenOptions={{ headerShown: false }}>
+				<SafeAreaView className="flex-1" style={{ backgroundColor: BACKGROUND }}>
+					<Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: BACKGROUND } }}>
 						<Stack.Screen name="(tabs)" options={{ headerShown: false }} />
 						<Stack.Screen name="(auth)" options={{ headerShown: false }} />
 					</Stack>
-					<StatusBar style="auto" />
-					<Toast />
+					<StatusBar style="dark" />
+					<Toast config={toastConfig} />
 				</SafeAreaView>
 			</GestureHandlerRootView>
 		</KeyboardProvider>
@@ -93,9 +95,11 @@ function RootLayoutNav() {
 export default function RootLayout() {
 	const [loaded] = useFonts({
 		Nunito_400Regular,
+		Nunito_500Medium,
 		Nunito_600SemiBold,
 		Nunito_700Bold,
 		Nunito_800ExtraBold,
+		Nunito_900Black,
 	});
 
 	useEffect(() => {

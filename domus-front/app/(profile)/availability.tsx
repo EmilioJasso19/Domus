@@ -1,11 +1,10 @@
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { useRouter } from "expo-router";
-import { ArrowLeft, ChevronDown, ChevronUp,Clock, Plus } from "lucide-react-native";
+import { CalendarDays, ChevronDown, Clock, Plus } from "lucide-react-native";
 import { useCallback,useEffect, useState } from "react"; 
 import {
-	LayoutAnimation,
+	ActivityIndicator,
 	Platform,
-	Pressable,
 	ScrollView,
 	Text,
 	UIManager,
@@ -17,9 +16,27 @@ import Toast from 'react-native-toast-message';
 import axios from "@/api/axios";
 import { SavedBlockCard } from "@/components/profile/saved-block-card";
 import { SectionEmpty } from "@/components/section-empty";
-import { BACKGROUND, BLUE, GREEN, GREEN_PRESSED } from "@/constants/colors";
+import { Button } from "@/components/ui/button";
+import { FieldLabel } from "@/components/ui/field-label";
+import { Pressable } from "@/components/ui/pressable";
+import { ScreenHeader } from "@/components/ui/screen-header";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import {
+	BACKGROUND,
+	BLUE,
+	brutalBox,
+	FILLS,
+	INK,
+	INK_MUTED,
+	OUTLINE,
+	pressedShift,
+	SELECTED,
+	SURFACE,
+	TONES,
+} from "@/constants/colors";
 import { formatTime } from "@/helpers/format-time";
 import { useHomeStore } from "@/store/home-store";
+import { animateNextLayout } from "@/utils/motion";
 
 if (
 	Platform.OS === "android" &&
@@ -104,7 +121,7 @@ export default function AvailabilityScreen() {
 	const [showStartCal, setShowStartCal] = useState(false);
 	const [showEndCal, setShowEndCal] = useState(false);
 
-	// TODO: use loading state to show spinner when fetching blocks
+	// Carga de bloques guardados (se muestra en la sección "Bloques guardados").
 	const [loading, setLoading] = useState(false);
 
 	const fetchBlocks = useCallback(async () => {
@@ -149,7 +166,7 @@ export default function AvailabilityScreen() {
 	}, [fetchBlocks]);
 
 	const switchMode = (next: Mode) => {
-		LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+		animateNextLayout();
 		setMode(next);
 	};
 
@@ -270,120 +287,90 @@ export default function AvailabilityScreen() {
 	return (
 		<View className="flex-1" style={{ backgroundColor: BACKGROUND }}>
 			{/* ── Header ── */}
-			<View className="flex-row items-center px-5 pb-3 pt-4">
-				<Pressable
-					onPress={() => router.back()}
-					accessibilityRole="button"
-					accessibilityLabel="Volver"
-					hitSlop={8}
-					className="h-9 w-9 items-center justify-center"
-				>
-					<ArrowLeft size={24} color={BLUE} />
-				</Pressable>
-				<Text className="flex-1 text-center text-xl font-nunito-bold text-gray-900 -ml-9">
-					Disponibilidad
-				</Text>
-			</View>
+			<ScreenHeader title="Disponibilidad" onBack={() => router.back()} />
 
 			<ScrollView
 				className="flex-1"
-				contentContainerClassName="px-5 pb-10 pt-2"
+				contentContainerClassName="px-5 pb-12 pt-3"
 				keyboardShouldPersistTaps="handled"
 				showsVerticalScrollIndicator={false}
 			>
+				<Text className="mb-5 text-[15px] font-nunito-semibold leading-6 text-ink-soft">
+					Indica cuándo puedes colaborar en casa para que el reparto sea justo.
+				</Text>
+
 				{/* ── Selector de modo ── */}
-				<View className="mb-6 flex-row rounded-2xl bg-gray-200 p-1">
-					{(
-						[
+				<View className="mb-6">
+					<SegmentedControl
+						accessibilityLabel="Tipo de bloque"
+						value={mode}
+						onChange={switchMode}
+						options={[
 							{ key: "recurrent", label: "Recurrente" },
 							{ key: "temporal", label: "Temporal" },
-						] as { key: Mode; label: string }[]
-					).map((option) => {
-						const active = mode === option.key;
-						return (
-							<Pressable
-								key={option.key}
-								onPress={() => switchMode(option.key)}
-								accessibilityRole="button"
-								accessibilityState={{ selected: active }}
-								className={`h-11 flex-1 items-center justify-center rounded-xl ${active ? "bg-white" : ""
-									}`}
-							>
-								<Text
-									className="text-base"
-									style={{
-										fontFamily: active
-											? "Nunito_700Bold"
-											: "Nunito_600SemiBold",
-										color: active ? BLUE : "#6B7280",
-									}}
-								>
-									{option.label}
-								</Text>
-							</Pressable>
-						);
-					})}
+						]}
+					/>
 				</View>
 
 				{mode === "recurrent" ? (
 					<>
-						{/* ── Selección de días ── */}
-						<Text className="mb-3 text-base font-nunito-bold text-gray-800">
-							Seleccionar Días
-						</Text>
-						<View className="mb-6 flex-row justify-between">
-							{DAYS.map((day) => {
-								const active = selectedDays.includes(day.id);
-								return (
-									<Pressable
-										key={day.id}
-										onPress={() => toggleDay(day.id)}
-										accessibilityRole="button"
-										accessibilityState={{ selected: active }}
-										accessibilityLabel={day.name}
-										className={`h-10 w-10 items-center justify-center rounded-full ${active ? "" : "bg-gray-200"
-											}`}
-										style={active ? { backgroundColor: BLUE } : undefined}
-									>
-										<Text
-											className="text-base"
-											style={{
-												fontFamily: "Nunito_700Bold",
-												color: active ? "#FFFFFF" : "#374151",
-											}}
+						<View
+							className="rounded-[28px] p-5"
+							style={brutalBox({ bg: TONES.blue.wash, offset: 4 })}
+						>
+							{/* ── Selección de días ── */}
+							<FieldLabel>Seleccionar días</FieldLabel>
+							<View className="mb-5 flex-row justify-between">
+								{DAYS.map((day) => {
+									const active = selectedDays.includes(day.id);
+									return (
+										<Pressable
+											key={day.id}
+											onPress={() => toggleDay(day.id)}
+											accessibilityRole="checkbox"
+											accessibilityState={{ checked: active }}
+											accessibilityLabel={day.name}
+											className="h-11 w-11 items-center justify-center rounded-xl"
+											style={[
+												brutalBox({ bg: active ? SELECTED : SURFACE, offset: active ? 0 : 3 }),
+												active ? { transform: [{ translateX: 2 }, { translateY: 2 }] } : null,
+											]}
 										>
-											{day.label}
-										</Text>
-									</Pressable>
-								);
-							})}
-						</View>
+											<Text
+												className={`text-base ${active ? "font-nunito-black" : "font-nunito-bold"}`}
+												style={{ color: INK }}
+											>
+												{day.label}
+											</Text>
+										</Pressable>
+									);
+								})}
+							</View>
 
-						{/* ── Desde / Hasta ── */}
-						<View className="mb-6 flex-row gap-4">
-							<TimeField
-								label="Desde"
-								value={formatTime(recFrom)}
-								onPress={() => setPickerTarget("recFrom")}
-							/>
-							<TimeField
-								label="Hasta"
-								value={formatTime(recTo)}
-								onPress={() => setPickerTarget("recTo")}
+							{/* ── Desde / Hasta ── */}
+							<View className="mb-5 flex-row gap-3">
+								<TimeField
+									label="Desde"
+									value={formatTime(recFrom)}
+									onPress={() => setPickerTarget("recFrom")}
+								/>
+								<TimeField
+									label="Hasta"
+									value={formatTime(recTo)}
+									onPress={() => setPickerTarget("recTo")}
+								/>
+							</View>
+
+							<AddButton
+								label="Agregar"
+								disabled={selectedDays.length === 0}
+								onPress={handleAddRecurrent}
 							/>
 						</View>
-
-						<AddButton
-							label="Agregar"
-							disabled={selectedDays.length === 0}
-							onPress={handleAddRecurrent}
-						/>
 
 						{/* ── Bloques guardados ── */}
-						<Text className="mb-3 mt-8 text-base font-nunito-bold text-gray-800">
-							Bloques Guardados
-						</Text>
-						{recBlocks.length === 0 ? (
+						<SavedHeader loading={loading} />
+						{loading && recBlocks.length === 0 ? null : recBlocks.length === 0 ? (
 							<SectionEmpty message="No hay bloques recurrentes guardados." />
 						) : (
 							<View className="gap-3">
@@ -402,103 +389,104 @@ export default function AvailabilityScreen() {
 					</>
 				) : (
 					<>
-						{/* ── Rango de fechas ── */}
-						<DateField
-							label="Fecha de inicio"
-							value={displayDate(startDate)}
-							hasValue={Boolean(startDate)}
-							open={showStartCal}
-							onPress={() => {
-								LayoutAnimation.configureNext(
-									LayoutAnimation.Presets.easeInEaseOut,
-								);
-								setShowEndCal(false);
-								setShowStartCal((p) => !p);
-							}}
-						/>
-						{showStartCal && (
-							<View className="mt-2 overflow-hidden rounded-2xl border border-gray-200 bg-white">
-								<Calendar
-									onDayPress={(day) => {
-										setStartDate(day.dateString);
-										if (endDate && day.dateString > endDate) setEndDate("");
-										LayoutAnimation.configureNext(
-											LayoutAnimation.Presets.easeInEaseOut,
-										);
-										setShowStartCal(false);
-									}}
-									markedDates={
-										startDate
-											? { [startDate]: { selected: true, selectedColor: BLUE } }
-											: {}
-									}
-									minDate={today}
-									theme={calendarTheme}
-								/>
-							</View>
-						)}
-
-						<View className="mt-4">
+						<View
+							className="rounded-[28px] p-5"
+							style={brutalBox({ bg: TONES.mint.wash, offset: 4 })}
+						>
+							{/* ── Rango de fechas ── */}
 							<DateField
-								label="Fecha de fin"
-								value={displayDate(endDate)}
-								hasValue={Boolean(endDate)}
-								open={showEndCal}
+								label="Fecha de inicio"
+								value={displayDate(startDate)}
+								hasValue={Boolean(startDate)}
+								open={showStartCal}
 								onPress={() => {
-									LayoutAnimation.configureNext(
-										LayoutAnimation.Presets.easeInEaseOut,
-									);
-									setShowStartCal(false);
-									setShowEndCal((p) => !p);
+									animateNextLayout();
+									setShowEndCal(false);
+									setShowStartCal((p) => !p);
 								}}
 							/>
-						</View>
-						{showEndCal && (
-							<View className="mt-2 overflow-hidden rounded-2xl border border-gray-200 bg-white">
-								<Calendar
-									onDayPress={(day) => {
-										setEndDate(day.dateString);
-										LayoutAnimation.configureNext(
-											LayoutAnimation.Presets.easeInEaseOut,
-										);
-										setShowEndCal(false);
+							{showStartCal && (
+								<View
+									className="mt-2 overflow-hidden rounded-3xl"
+									style={brutalBox({ offset: 0 })}
+								>
+									<Calendar
+										onDayPress={(day) => {
+											setStartDate(day.dateString);
+											if (endDate && day.dateString > endDate) setEndDate("");
+											animateNextLayout();
+											setShowStartCal(false);
+										}}
+										markedDates={
+											startDate
+												? { [startDate]: { selected: true, selectedColor: BLUE } }
+												: {}
+										}
+										minDate={today}
+										theme={calendarTheme}
+									/>
+								</View>
+							)}
+
+							<View className="mt-4">
+								<DateField
+									label="Fecha de fin"
+									value={displayDate(endDate)}
+									hasValue={Boolean(endDate)}
+									open={showEndCal}
+									onPress={() => {
+										animateNextLayout();
+										setShowStartCal(false);
+										setShowEndCal((p) => !p);
 									}}
-									markedDates={
-										endDate
-											? { [endDate]: { selected: true, selectedColor: BLUE } }
-											: {}
-									}
-									minDate={startDate || today}
-									theme={calendarTheme}
 								/>
 							</View>
-						)}
+							{showEndCal && (
+								<View
+									className="mt-2 overflow-hidden rounded-3xl"
+									style={brutalBox({ offset: 0 })}
+								>
+									<Calendar
+										onDayPress={(day) => {
+											setEndDate(day.dateString);
+											animateNextLayout();
+											setShowEndCal(false);
+										}}
+										markedDates={
+											endDate
+												? { [endDate]: { selected: true, selectedColor: BLUE } }
+												: {}
+										}
+										minDate={startDate || today}
+										theme={calendarTheme}
+									/>
+								</View>
+							)}
 
-						{/* ── Desde / Hasta ── */}
-						<View className="mb-6 mt-6 flex-row gap-4">
-							<TimeField
-								label="Desde"
-								value={formatTime(tempFrom)}
-								onPress={() => setPickerTarget("tempFrom")}
-							/>
-							<TimeField
-								label="Hasta"
-								value={formatTime(tempTo)}
-								onPress={() => setPickerTarget("tempTo")}
+							{/* ── Desde / Hasta ── */}
+							<View className="mb-5 mt-5 flex-row gap-3">
+								<TimeField
+									label="Desde"
+									value={formatTime(tempFrom)}
+									onPress={() => setPickerTarget("tempFrom")}
+								/>
+								<TimeField
+									label="Hasta"
+									value={formatTime(tempTo)}
+									onPress={() => setPickerTarget("tempTo")}
+								/>
+							</View>
+
+							<AddButton
+								label="Agregar"
+								disabled={!canAddTemporal}
+								onPress={handleAddTemporal}
 							/>
 						</View>
 
-						<AddButton
-							label="Agregar"
-							disabled={!canAddTemporal}
-							onPress={handleAddTemporal}
-						/>
-
 						{/* ── Bloques temporales guardados ── */}
-						<Text className="mb-3 mt-8 text-base font-nunito-bold text-gray-800">
-							Bloques Guardados
-						</Text>
-						{tempBlocks.length === 0 ? (
+						<SavedHeader loading={loading} />
+						{loading && tempBlocks.length === 0 ? null : tempBlocks.length === 0 ? (
 							<SectionEmpty message="No hay bloques temporales guardados." />
 						) : (
 							<View className="gap-3">
@@ -509,7 +497,7 @@ export default function AvailabilityScreen() {
 											block.endDate,
 										)}`}
 										subtitle={`${block.from} - ${block.to}`}
-										accentColor="#1A7330"
+										accentColor={FILLS.mint}
 										onDelete={() =>
 											handleDeleteBlock(block.id)
 										}
@@ -522,30 +510,39 @@ export default function AvailabilityScreen() {
 			</ScrollView>
 
 			{pickerTarget && (
-				<DateTimePicker
-					value={pickerValue}
-					mode="time"
-					display={Platform.OS === "ios" ? "spinner" : "default"}
-					onChange={(event, selected) => {
-						setPickerTarget(Platform.OS === "ios" ? pickerTarget : null);
-						if (event.type === "set") handleTimeChange(selected);
-					}}
-				/>
+				<View
+					style={
+						Platform.OS === "ios"
+							? {
+									backgroundColor: SURFACE,
+									borderTopWidth: 2,
+									borderTopColor: OUTLINE,
+								}
+							: undefined
+					}
+				>
+					<DateTimePicker
+						value={pickerValue}
+						mode="time"
+						display={Platform.OS === "ios" ? "spinner" : "default"}
+						onChange={(event, selected) => {
+							setPickerTarget(Platform.OS === "ios" ? pickerTarget : null);
+							if (event.type === "set") handleTimeChange(selected);
+						}}
+					/>
+				</View>
 			)}
 
 			{/* iOS: botón para cerrar el spinner */}
 			{pickerTarget && Platform.OS === "ios" && (
-				<Pressable
-					onPress={() => setPickerTarget(null)}
-					className="items-center pb-8 pt-2"
-				>
-					<Text
-						className="text-base font-nunito-bold"
-						style={{ color: BLUE }}
-					>
-						Listo
-					</Text>
-				</Pressable>
+				<View className="px-5 pb-6 pt-1" style={{ backgroundColor: SURFACE }}>
+					<Button
+						variant="soft"
+						size="md"
+						label="Listo"
+						onPress={() => setPickerTarget(null)}
+					/>
+				</View>
 			)}
 		</View>
 	);
@@ -555,10 +552,27 @@ const calendarTheme = {
 	todayTextColor: BLUE,
 	selectedDayBackgroundColor: BLUE,
 	arrowColor: BLUE,
-	textDayFontFamily: "Nunito_400Regular",
-	textMonthFontFamily: "Nunito_700Bold",
-	textDayHeaderFontFamily: "Nunito_600SemiBold",
+	textDayFontFamily: "Nunito_600SemiBold",
+	textMonthFontFamily: "Nunito_800ExtraBold",
+	textDayHeaderFontFamily: "Nunito_700Bold",
+	textSectionTitleColor: INK_MUTED,
+	dayTextColor: INK,
+	monthTextColor: INK,
 };
+
+function SavedHeader({ loading }: { loading: boolean }) {
+	return (
+		<View className="mb-3 mt-8 flex-row items-center gap-2">
+			<Text
+				className="text-2xl font-nunito-black text-ink"
+				accessibilityRole="header"
+			>
+				Bloques guardados
+			</Text>
+			{loading ? <ActivityIndicator size="small" color={BLUE} /> : null}
+		</View>
+	);
+}
 
 function TimeField({
 	label,
@@ -571,19 +585,16 @@ function TimeField({
 }) {
 	return (
 		<View className="flex-1">
-			<Text className="mb-2 text-base font-nunito-bold text-gray-800">
-				{label}
-			</Text>
+			<FieldLabel>{label}</FieldLabel>
 			<Pressable
 				onPress={onPress}
 				accessibilityRole="button"
 				accessibilityLabel={`${label}: ${value}`}
-				className="h-14 flex-row items-center justify-between rounded-2xl border border-gray-200 bg-white px-4"
+				className="h-14 flex-row items-center justify-between rounded-2xl px-4"
+				style={({ pressed }) => [brutalBox({ offset: 3 }), pressedShift(pressed, 3)]}
 			>
-				<Text className="text-base font-nunito-semibold text-gray-900">
-					{value}
-				</Text>
-				<Clock size={18} color="#6B7280" />
+				<Text className="text-lg font-nunito-black text-ink">{value}</Text>
+				<Clock size={18} color={INK} strokeWidth={2.5} />
 			</Pressable>
 		</View>
 	);
@@ -604,26 +615,27 @@ function DateField({
 }) {
 	return (
 		<View>
-			<Text className="mb-2 text-base font-nunito-bold text-gray-800">
-				{label}
-			</Text>
+			<FieldLabel>{label}</FieldLabel>
 			<Pressable
 				onPress={onPress}
 				accessibilityRole="button"
-				accessibilityLabel={`${label}: ${value}`}
-				className="h-14 flex-row items-center justify-between rounded-2xl border border-gray-200 bg-white px-4"
+				accessibilityLabel={`${label}: ${hasValue ? value : "sin elegir"}`}
+				accessibilityState={{ expanded: open }}
+				className="h-14 flex-row items-center gap-3 rounded-2xl px-4"
+				style={({ pressed }) => [
+					brutalBox({ offset: 3, shadowColor: open ? BLUE : INK }),
+					pressedShift(pressed, 3, open ? BLUE : INK),
+				]}
 			>
+				<CalendarDays size={18} color={open ? BLUE : INK} strokeWidth={2.5} />
 				<Text
-					className={`text-base font-nunito-semibold ${hasValue ? "text-gray-900" : "text-gray-400"
-						}`}
+					className={`flex-1 text-base ${hasValue ? "font-nunito-bold text-ink" : "font-nunito-semibold text-ink-muted"}`}
 				>
 					{value}
 				</Text>
-				{open ? (
-					<ChevronUp size={18} color="#6B7280" />
-				) : (
-					<ChevronDown size={18} color="#6B7280" />
-				)}
+				<View style={{ transform: [{ rotate: open ? "180deg" : "0deg" }] }}>
+					<ChevronDown size={18} color={INK} strokeWidth={2.75} />
+				</View>
 			</Pressable>
 		</View>
 	);
@@ -639,23 +651,12 @@ function AddButton({
 	onPress: () => void;
 }) {
 	return (
-		<Pressable
-			onPress={onPress}
+		<Button
+			variant="mint"
+			label={label}
 			disabled={disabled}
-			accessibilityRole="button"
-			accessibilityLabel={label}
-			accessibilityState={{ disabled }}
-			className="h-14 flex-row items-center justify-center gap-2 rounded-2xl"
-			style={({ pressed }) => ({
-				backgroundColor: disabled
-					? "#D1D5DB"
-					: pressed
-						? GREEN_PRESSED
-						: GREEN,
-			})}
-		>
-			<Plus size={20} color="#111827" strokeWidth={2.5} />
-			<Text className="text-base font-nunito-bold text-gray-900">{label}</Text>
-		</Pressable>
+			onPress={onPress}
+			icon={<Plus size={20} color={INK} strokeWidth={2.75} />}
+		/>
 	);
 }

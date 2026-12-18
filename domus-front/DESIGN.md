@@ -318,11 +318,8 @@ Avoid sharp corners.
 
 # Elevation
 
-Use very subtle shadows.
-
-Cards should feel elevated without appearing heavy.
-
-Avoid strong Material Design shadows.
+Domus uses a soft neo-brutalist depth model (see "Visual Direction" below):
+ink outlines and solid offset shadows with no blur, not soft drop shadows.
 
 ---
 
@@ -599,6 +596,77 @@ Use it:
 * positive feedback
 
 Do not make it the focus of the interface.
+
+---
+
+# Visual Direction: Soft Neo-Brutalism
+
+Warm, playful and very legible, never childish. It is inspired by
+"soft neo-brutalism": ink outlines, solid offset shadows, flat bold fills and
+rounded corners. Tokens and helpers live in `constants/colors.ts` (mirrored in
+`tailwind.config.js`).
+
+## Core rules
+
+* **Outline:** 2px `OUTLINE` (`#1E2235`, dark ink rather than pure black) on cards,
+  inputs, chips, buttons and icon tiles.
+* **Hard shadow:** `brutalBox({ bg, offset })` = outline + solid shadow
+  (`boxShadow`, no blur). Offsets: 5 for heroes, 4 for cards and primary
+  buttons, 3 for small controls, 0 for calm or passive surfaces (empty states,
+  completed items).
+* **Press:** `pressedShift(pressed, offset)` moves the element into its
+  shadow. It is an instant state change, not an animation.
+* **Colored shadows** (yellow or blue) only as an accent, for example the
+  search field or a focused input.
+* **Dashed lines** for dividers, "free slot" placeholders and ticket-like details.
+* Always apply shadows, opacity and rgba through `style={{}}`, never through
+  NativeWind `shadow-*` classes.
+
+## Color roles
+
+* **Blue `#3A63FA` = action.** Primary buttons, the FAB and the invitation
+  "ticket".
+* **Yellow `FILLS.sun` = selection.** Active segment, day, effort, tab and
+  selected household.
+* Accent fills (`FILLS`: sun, mint, peach, lilac, sky) for icon tiles, section
+  tabs, badges and one hero block per screen. Text on fills is always `INK`
+  (≥ 7:1).
+* Soft washes (`TONES.*.wash`) for secondary blocks, to keep screens from
+  getting loud.
+* Background stays cream `#FAFAF8`.
+
+## Typography
+
+Nunito only. Headlines use `font-nunito-black` (900); labels use
+extrabold/bold.
+
+## Member colors
+
+`memberTone(index)` gives each member a stable color (index in
+`getHomeMembers`). Use `<Avatar colorIndex>`.
+
+## Shared components
+
+`Button` (primary / secondary / soft / accent / mint / ghost / danger),
+`ScreenHeader` + `HeaderIconButton`, `IconTile`, `Notice`, `Avatar`,
+`SegmentedControl`, `FieldLabel`, sheet styles, `HouseholdSwitcher` +
+`HouseholdOption`, `AuthHero`, `EmptyState`, `TaskSection` (folder-tab title).
+
+## Playful touches (sparingly)
+
+* Small stickers or tiles rotated −2° to −6° in hero areas only.
+* Completion "pop" with a light haptic.
+
+## Motion
+
+Short (≤ 250 ms). `animateNextLayout()` and Reanimated effects are skipped when
+reduce motion is on.
+
+## Mascot integration
+
+The current mascot is provisional. Render it only through
+`components/mascot/mascot.tsx`. Allowed placements: onboarding, the Home pet
+corner and positive empty states.
 
 ---
 

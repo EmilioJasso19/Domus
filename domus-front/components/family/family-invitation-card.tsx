@@ -1,15 +1,9 @@
-import { Copy, Home, RefreshCw, Share2 } from "lucide-react-native";
-import { ActivityIndicator, Pressable, Text, View } from "react-native";
+import { Copy, RefreshCw, Share2 } from "lucide-react-native";
+import type { ReactNode } from "react";
+import { ActivityIndicator, Text, View } from "react-native";
 
-const BLUE = "#3A63FA";
-
-const cardShadow = {
-	shadowColor: "#111827",
-	shadowOffset: { width: 0, height: 4 },
-	shadowOpacity: 0.06,
-	shadowRadius: 12,
-	elevation: 2,
-};
+import { Pressable } from "@/components/ui/pressable";
+import { BLUE, brutalBox, FILLS, INK, OUTLINE, pressedShift, SURFACE } from "@/constants/colors";
 
 type FamilyInvitationCardProps = {
 	householdName?: string;
@@ -22,6 +16,7 @@ type FamilyInvitationCardProps = {
 	isOwner: boolean;
 };
 
+// "Boleto" de invitación: bloque azul de marca con el código grande y legible.
 export function FamilyInvitationCard({
 	householdName,
 	invitationCode,
@@ -36,81 +31,145 @@ export function FamilyInvitationCard({
 
 	return (
 		<View
-			className="rounded-3xl border border-gray-200 bg-white p-5"
-			style={cardShadow}
+			className="rounded-[32px] p-5"
+			style={brutalBox({ bg: BLUE, offset: 5 })}
 		>
-			<View className="mb-4 flex-row items-center justify-between gap-4">
-				<View className="flex-row items-center gap-3">
-					<View className="h-11 w-11 items-center justify-center rounded-2xl bg-blue-50">
-						<Home size={23} color={BLUE} />
-					</View>
-					<View>
-						<Text className="text-xl font-nunito-extrabold text-gray-900">
-							Código de hogar
+			<View className="flex-row items-start justify-between gap-4">
+				<View className="flex-1">
+					<Text className="text-sm font-nunito-bold text-white">
+						Código de hogar
+					</Text>
+					{householdName ? (
+						<Text
+							className="text-2xl font-nunito-black text-white"
+							numberOfLines={1}
+						>
+							{householdName}
 						</Text>
-						{householdName ? (
-							<Text className="text-sm font-nunito text-gray-500">
-								{householdName}
-							</Text>
-						) : null}
-					</View>
+					) : null}
 				</View>
 
-				<Pressable
+				<TicketButton
 					onPress={onShare}
 					disabled={!hasCode}
-					accessibilityRole="button"
 					accessibilityLabel="Compartir código de invitación"
-					className="h-11 w-11 items-center justify-center rounded-2xl active:bg-blue-50"
 				>
-					<Share2 size={22} color={hasCode ? BLUE : "#9CA3AF"} />
-				</Pressable>
+					<Share2 size={20} color={INK} strokeWidth={2.5} />
+				</TicketButton>
 			</View>
 
-			<View className="min-h-[72px] flex-row items-center rounded-2xl bg-gray-50 px-5">
+			{/* Código: placa blanca con borde punteado, como un boleto */}
+			<View
+				className="mt-4 min-h-[76px] flex-row items-center gap-2 rounded-3xl px-4"
+				style={brutalBox({ bg: SURFACE, offset: 0 })}
+			>
 				{isLoading ? (
-					<ActivityIndicator color={BLUE} />
+					<View className="flex-1 items-center">
+						<ActivityIndicator color={BLUE} />
+					</View>
 				) : (
 					<>
 						<Text
-							className="flex-1 text-[24px] font-nunito-extrabold tracking-[3px] text-gray-900"
+							className="flex-1 text-[26px] font-nunito-black tracking-[4px] text-ink"
 							numberOfLines={1}
 							adjustsFontSizeToFit
 							minimumFontScale={0.75}
+							accessibilityLabel={
+								invitationCode
+									? `Código: ${invitationCode.split("").join(" ")}`
+									: "Sin código"
+							}
 						>
 							{invitationCode ?? "Sin código"}
 						</Text>
 						{isOwner ? (
-							<Pressable
+							<CodeAction
 								onPress={onRefreshCode}
 								disabled={!hasCode || isRefreshingCode}
-								accessibilityRole="button"
 								accessibilityLabel="Generar nuevo código de invitación"
-								className="h-11 w-11 items-center justify-center rounded-xl active:bg-white"
 							>
-								<RefreshCw
-									size={22}
-									color={hasCode ? BLUE : "#9CA3AF"}
-									style={{ opacity: isRefreshingCode ? 0.5 : 1 }}
-								/>
-							</Pressable>
+								{isRefreshingCode ? (
+									<ActivityIndicator size="small" color={INK} />
+								) : (
+									<RefreshCw size={20} color={hasCode ? INK : "#9AA0AE"} strokeWidth={2.5} />
+								)}
+							</CodeAction>
 						) : null}
-						<Pressable
+						<CodeAction
 							onPress={onCopy}
 							disabled={!hasCode}
-							accessibilityRole="button"
 							accessibilityLabel="Copiar código de invitación"
-							className="h-11 w-11 items-center justify-center rounded-xl active:bg-white"
 						>
-							<Copy size={23} color={hasCode ? BLUE : "#9CA3AF"} />
-						</Pressable>
+							<Copy size={20} color={hasCode ? INK : "#9AA0AE"} strokeWidth={2.5} />
+						</CodeAction>
 					</>
 				)}
 			</View>
 
-			<Text className="mt-4 text-base font-nunito leading-6 text-gray-600">
+			<Text className="mt-4 text-[15px] font-nunito-semibold leading-6 text-white">
 				Comparte este código con los miembros de tu hogar para que se unan.
 			</Text>
 		</View>
+	);
+}
+
+function TicketButton({
+	onPress,
+	disabled,
+	accessibilityLabel,
+	children,
+}: {
+	onPress: () => void;
+	disabled: boolean;
+	accessibilityLabel: string;
+	children: ReactNode;
+}) {
+	return (
+		<Pressable
+			onPress={onPress}
+			disabled={disabled}
+			accessibilityRole="button"
+			accessibilityLabel={accessibilityLabel}
+			accessibilityState={{ disabled }}
+			className="h-11 w-11 items-center justify-center rounded-2xl"
+			style={({ pressed }) => [
+				brutalBox({ bg: FILLS.sun, offset: disabled ? 0 : 3 }),
+				pressedShift(pressed && !disabled, 3),
+				{ opacity: disabled ? 0.6 : 1 },
+			]}
+		>
+			{children}
+		</Pressable>
+	);
+}
+
+function CodeAction({
+	onPress,
+	disabled,
+	accessibilityLabel,
+	children,
+}: {
+	onPress: () => void;
+	disabled: boolean;
+	accessibilityLabel: string;
+	children: ReactNode;
+}) {
+	return (
+		<Pressable
+			onPress={onPress}
+			disabled={disabled}
+			accessibilityRole="button"
+			accessibilityLabel={accessibilityLabel}
+			accessibilityState={{ disabled }}
+			className="h-11 w-11 items-center justify-center rounded-xl"
+			style={({ pressed }) => ({
+				backgroundColor: pressed ? FILLS.sky : SURFACE,
+				borderWidth: 2,
+				borderColor: OUTLINE,
+				borderStyle: "dashed",
+			})}
+		>
+			{children}
+		</Pressable>
 	);
 }

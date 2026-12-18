@@ -1,18 +1,15 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import React, { useMemo,useState } from 'react';
-import {
-  ActivityIndicator,
-  Pressable,
-  ScrollView,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import React, { useMemo, useState } from 'react';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 
+import { Button } from '@/components/ui/button';
+import { Notice } from '@/components/ui/notice';
+import { ScreenHeader } from '@/components/ui/screen-header';
+import { BACKGROUND, BLUE, brutalBox, FILLS, OUTLINE, SUCCESS, TONES } from '@/constants/colors';
+
 import InputField from '../../components/ui/input-field';
-import { type RegisterForm,registerSchema, useAuthStore } from '../../store/auth-store';
+import { type RegisterForm, registerSchema, useAuthStore } from '../../store/auth-store';
 
 type FormErrors = Partial<Record<keyof RegisterForm, string>>;
 
@@ -30,11 +27,11 @@ function getPasswordStrength(password: string): number {
 }
 
 const STRENGTH_CONFIG = [
-  { label: '', color: '#E5E7EB', bars: 0 },
-  { label: 'Débil', color: '#EF4444', bars: 1 },
-  { label: 'Regular', color: '#F59E0B', bars: 2 },
-  { label: 'Buena', color: '#3B82F6', bars: 3 },
-  { label: 'Fuerte', color: '#22C55E', bars: 4 },
+  { label: '', color: '#E7E5DF', text: '#4B5165', bars: 0 },
+  { label: 'Débil', color: '#E0603A', text: TONES.peach.ink, bars: 1 },
+  { label: 'Regular', color: '#E8A317', text: TONES.sun.ink, bars: 2 },
+  { label: 'Buena', color: BLUE, text: TONES.blue.ink, bars: 3 },
+  { label: 'Fuerte', color: SUCCESS, text: SUCCESS, bars: 4 },
 ];
 
 export default function RegisterScreen() {
@@ -79,23 +76,15 @@ export default function RegisterScreen() {
 
   return (
     <KeyboardAvoidingView
-      className="flex-1 bg-slate-50"
+      className="flex-1"
+      style={{ backgroundColor: BACKGROUND }}
       behavior={"padding"}
       keyboardVerticalOffset={50}
     >
-      {/* Header */}
-      <View className="flex-row items-center justify-between px-4 pt-14 pb-4">
-        <Pressable
-          onPress={() => router.push('/(auth)/login')}
-          className="w-9 h-9 items-center justify-center"
-        >
-          <Ionicons name="chevron-back" size={22} color="#2563EB" />
-        </Pressable>
-        <Text className="text-[17px] font-nunito-bold text-blue-600 tracking-tight">
-          Domus
-        </Text>
-        <View className="w-9 h-9" />
-      </View>
+      <ScreenHeader
+        onBack={() => router.push('/(auth)/login')}
+        backLabel="Volver a iniciar sesión"
+      />
 
       <ScrollView
         className="flex-grow"
@@ -104,22 +93,28 @@ export default function RegisterScreen() {
         showsVerticalScrollIndicator={false}
       >
         {/* Title */}
-        <View className="mb-7">
-          <Text className="text-[28px] font-nunito-extrabold text-gray-900 tracking-tight mb-1">
-            Crear cuenta
+        <View className="mb-7 mt-3">
+          <View
+            className="mb-4 self-start rounded-lg px-3 py-1"
+            style={[brutalBox({ bg: FILLS.mint, offset: 3 }), { transform: [{ rotate: '-3deg' }] }]}
+          >
+            <Text className="text-sm font-nunito-black text-ink">
+              Nuevo en Domus
+            </Text>
+          </View>
+          <Text
+            className="text-[34px] font-nunito-black leading-[42px] text-ink"
+            accessibilityRole="header"
+          >
+            Crea tu cuenta
           </Text>
-          <Text className="text-md font-nunito text-gray-500">
-            Únete a Domus para organizar tu hogar.
+          <Text className="mt-1.5 text-[15px] font-nunito leading-6 text-ink-soft">
+            Organiza tu hogar y repartan las tareas de forma justa.
           </Text>
         </View>
 
         {/* Global error */}
-        {error && (
-          <View className="flex-row items-center gap-1.5 bg-red-50 border border-red-200 rounded-xl px-3 py-2.5 mb-4">
-            <Ionicons name="alert-circle-outline" size={16} color="#DC2626" />
-            <Text className="text-[13px] font-nunito text-red-600 flex-1">{error}</Text>
-          </View>
-        )}
+        {error && <Notice message={error} className="mb-4" />}
 
         {/* Nombre */}
         <InputField
@@ -181,47 +176,60 @@ export default function RegisterScreen() {
 
         {/* Indicador de fuerza de contraseña */}
         {form.password.length > 0 && (
-          <View className="mt-1 mb-2">
+          <View
+            className="-mt-1 mb-2"
+            accessibilityLabel={`Seguridad de la contraseña: ${strengthInfo.label || 'muy débil'}`}
+          >
             <View className="flex-row gap-1.5">
               {[0, 1, 2, 3].map((i) => (
                 <View
                   key={i}
-                  className="flex-1 h-1.5 rounded-full"
+                  className="h-3 flex-1 rounded-full"
                   style={{
                     backgroundColor:
-                      i < strengthInfo.bars ? strengthInfo.color : '#E5E7EB',
+                      i < strengthInfo.bars ? strengthInfo.color : '#FFFFFF',
+                    borderWidth: 2,
+                    borderColor: OUTLINE,
                   }}
                 />
               ))}
             </View>
-            <Text className="text-[12px] font-nunito text-gray-400 mt-1.5">
-              Usa al menos 8 caracteres, números y símbolos.
-            </Text>
+            <View className="mt-2 flex-row items-start justify-between gap-3">
+              <Text className="flex-1 text-[13px] font-nunito text-ink-soft">
+                Usa al menos 8 caracteres, números y símbolos.
+              </Text>
+              {strengthInfo.label ? (
+                <Text
+                  className="text-[13px] font-nunito-extrabold"
+                  style={{ color: strengthInfo.text }}
+                >
+                  {strengthInfo.label}
+                </Text>
+              ) : null}
+            </View>
           </View>
         )}
 
         {/* Submit */}
-        <TouchableOpacity
-          className={`bg-blue-600 rounded-2xl h-14 items-center justify-center mt-6 shadow-lg shadow-blue-600/30 ${isLoading ? 'opacity-70' : ''}`}
+        <Button
+          label="Continuar"
           onPress={handleSubmit}
-          disabled={isLoading}
-          activeOpacity={0.85}
-        >
-          {isLoading ? (
-            <ActivityIndicator color="#fff" />
-          ) : (
-            <Text className="text-white text-base font-nunito-bold tracking-wide">
-              Continuar
-            </Text>
-          )}
-        </TouchableOpacity>
+          loading={isLoading}
+          className="mt-6"
+        />
 
         {/* Login link */}
-        <View className="flex-row justify-center items-center mt-6">
-          <Text className="text-sm font-nunito text-gray-500">¿Ya tienes cuenta? </Text>
-          <TouchableOpacity onPress={() => router.replace('/(auth)/login')}>
-            <Text className="text-sm font-nunito-semibold text-blue-600">Iniciar sesión</Text>
-          </TouchableOpacity>
+        <View className="mt-4 flex-row items-center justify-center">
+          <Text className="text-[15px] font-nunito text-ink-soft">¿Ya tienes cuenta?</Text>
+          <Pressable
+            onPress={() => router.replace('/(auth)/login')}
+            accessibilityRole="link"
+            className="min-h-[44px] justify-center px-1.5"
+          >
+            <Text className="text-[15px] font-nunito-black text-brand-ink underline">
+              Iniciar sesión
+            </Text>
+          </Pressable>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>

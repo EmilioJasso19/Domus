@@ -2,7 +2,6 @@ import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import {
-	ActivityIndicator,
 	KeyboardAvoidingView,
 	Platform,
 	Pressable,
@@ -17,7 +16,12 @@ import {
 	requestPasswordReset,
 	resetPassword,
 } from "@/api/auth";
+import { AuthHero } from "@/components/auth/auth-hero";
+import { Button } from "@/components/ui/button";
 import InputField from "@/components/ui/input-field";
+import { Notice } from "@/components/ui/notice";
+import { HeaderIconButton } from "@/components/ui/screen-header";
+import { BACKGROUND, INK, TONES } from "@/constants/colors";
 import { type ResetPasswordForm, resetPasswordSchema } from "@/store/auth-store";
 
 type FormErrors = Partial<Record<keyof ResetPasswordForm, string>>;
@@ -110,7 +114,8 @@ export default function ResetPasswordScreen() {
 
 	return (
 		<KeyboardAvoidingView
-			className="flex-1 bg-slate-50"
+			className="flex-1"
+			style={{ backgroundColor: BACKGROUND }}
 			behavior={Platform.OS === "ios" ? "padding" : "height"}
 		>
 			<ScrollView
@@ -120,42 +125,31 @@ export default function ResetPasswordScreen() {
 				showsVerticalScrollIndicator={false}
 			>
 				{/* Volver */}
-				<View className="px-4 pt-14">
-					<Pressable
-						onPress={() => router.back()}
-						className="w-11 h-11 items-center justify-center rounded-full active:bg-gray-100"
-						accessibilityRole="button"
-						accessibilityLabel="Volver"
-					>
-						<Ionicons name="arrow-back" size={24} color="#374151" />
-					</Pressable>
+				<View className="px-5 pt-3">
+					<HeaderIconButton onPress={() => router.back()} accessibilityLabel="Volver">
+						<Ionicons name="arrow-back" size={22} color={INK} />
+					</HeaderIconButton>
 				</View>
 
 				{/* Header */}
-				<View className="items-center pt-6 pb-8 px-6 gap-3">
-					<View className="w-16 h-16 rounded-full bg-blue-50 items-center justify-center">
-						<Ionicons name="mail-open-outline" size={30} color="#3A63FA" />
-					</View>
-					<View className="items-center gap-1">
-						<Text className="text-3xl font-nunito-extrabold text-gray-900 tracking-tight text-center">
-							Revisa tu correo
-						</Text>
-						<Text className="text-sm font-nunito text-gray-500 text-center">
-							Si hay una cuenta con{" "}
-							<Text className="font-nunito-semibold text-gray-700">{email}</Text>, te
-							enviamos un código de 6 dígitos. Expira en 15 minutos.
-						</Text>
-					</View>
+				<View className="pb-7 pt-4">
+					<AuthHero
+						tone="mint"
+						icon={<Ionicons name="mail-open-outline" size={34} color={TONES.mint.ink} />}
+						title="Revisa tu correo"
+						subtitle={
+							<>
+								Si hay una cuenta con{" "}
+								<Text className="font-nunito-bold text-ink">{email}</Text>, te
+								enviamos un código de 6 dígitos. Expira en 15 minutos.
+							</>
+						}
+					/>
 				</View>
 
 				{/* Formulario */}
-				<View className="flex-1 px-6 gap-1">
-					{error && (
-						<View className="flex-row items-center gap-1.5 bg-red-50 border border-red-200 rounded-lg px-3 py-2 mb-2">
-							<Ionicons name="alert-circle-outline" size={16} color="#DC2626" />
-							<Text className="text-sm font-nunito text-red-600 flex-1">{error}</Text>
-						</View>
-					)}
+				<View className="flex-1 px-6">
+					{error && <Notice message={error} className="mb-4" />}
 
 					<InputField
 						label="Código"
@@ -198,39 +192,29 @@ export default function ResetPasswordScreen() {
 						error={errors.confirm_password}
 					/>
 
-					<Text className="text-xs font-nunito text-gray-500">
+					<Text className="-mt-1 text-[13px] font-nunito text-ink-soft">
 						Mínimo 8 caracteres, con mayúscula, minúscula, número y símbolo.
 					</Text>
 				</View>
 
 				{/* CTA + reenviar — zona inferior (thumb zone) */}
-				<View className="px-6 pt-6 pb-10 gap-4">
-					<Pressable
-						className="bg-blue-600 rounded-2xl h-14 items-center justify-center shadow-sm active:bg-blue-700"
-						onPress={handleSubmit}
-						disabled={isLoading}
-						accessibilityRole="button"
-					>
-						{isLoading ? (
-							<ActivityIndicator color="#fff" />
-						) : (
-							<Text className="text-white font-nunito-bold text-base tracking-wide">
-								Cambiar contraseña
-							</Text>
-						)}
-					</Pressable>
+				<View className="gap-3 px-6 pb-8 pt-6">
+					<Button label="Cambiar contraseña" onPress={handleSubmit} loading={isLoading} />
 
-					<View className="flex-row justify-center items-center">
-						<Text className="text-sm font-nunito text-gray-500">¿No te llegó?</Text>
+					<View className="flex-row items-center justify-center">
+						<Text className="text-[15px] font-nunito text-ink-soft">¿No te llegó?</Text>
 						<Pressable
 							onPress={handleResend}
 							disabled={cooldown > 0 || isResending}
 							accessibilityRole="button"
 							accessibilityState={{ disabled: cooldown > 0 || isResending }}
+							className="min-h-[44px] justify-center px-1.5"
 						>
 							<Text
-								className={`text-sm font-nunito-semibold ml-1 ${
-									cooldown > 0 || isResending ? "text-gray-400" : "text-blue-600"
+								className={`text-[15px] ${
+									cooldown > 0 || isResending
+										? "font-nunito-semibold text-ink-muted"
+										: "font-nunito-black text-brand-ink underline"
 								}`}
 							>
 								{cooldown > 0 ? `Reenviar en ${cooldown}s` : "Reenviar código"}

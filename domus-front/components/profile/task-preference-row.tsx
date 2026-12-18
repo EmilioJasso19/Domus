@@ -1,21 +1,13 @@
 import { ThumbsDown, ThumbsUp } from "lucide-react-native";
 import React from "react";
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
+import { Pressable } from "@/components/ui/pressable";
+import { brutalBox, FILLS, INK, pressedShift, SURFACE, TONES } from "@/constants/colors";
 import type {
 	PreferenceValue,
 	TaskPreference,
 } from "@/constants/types";
-
-const BLUE = "#3A63FA";
-
-const cardShadow = {
-	shadowColor: "#111827",
-	shadowOffset: { width: 0, height: 3 },
-	shadowOpacity: 0.04,
-	shadowRadius: 10,
-	elevation: 1,
-};
 
 type TaskPreferenceRowProps = {
 	task: TaskPreference;
@@ -39,57 +31,87 @@ export function TaskPreferenceRow({
 
 	return (
 		<View
-			className="min-h-[72px] flex-row items-center gap-4 rounded-2xl bg-white px-4 py-3"
-			style={cardShadow}
+			className="min-h-[72px] flex-row items-center gap-3 rounded-3xl px-4 py-3"
+			style={brutalBox({ offset: 4 })}
 		>
 			<View
-				className="h-11 w-11 items-center justify-center rounded-2xl"
-				style={{ backgroundColor: task.tint }}
+				className="h-11 w-11 items-center justify-center rounded-xl"
+				style={brutalBox({ bg: task.tint, offset: 0 })}
 			>
-				<Icon size={22} color={task.iconColor} />
+				<Icon size={21} color={task.iconColor} />
 			</View>
 
-			<Text
-				className="min-w-0 flex-1 text-base font-nunito-bold text-gray-900"
-				numberOfLines={1}
-			>
-				{task.name}
-			</Text>
+			<View className="min-w-0 flex-1">
+				<Text className="text-base font-nunito-extrabold text-ink" numberOfLines={2}>
+					{task.name}
+				</Text>
+				{value !== "neutral" ? (
+					<Text
+						className="text-[13px] font-nunito-extrabold"
+						style={{ color: isLiked ? TONES.mint.ink : TONES.peach.ink }}
+					>
+						{isLiked ? "Me gusta" : "Prefiero evitarla"}
+					</Text>
+				) : null}
+			</View>
 
-			<View className="flex-row items-center gap-2.5">
-				<Pressable
-					onPress={() => toggle("dislike")}
-					accessibilityRole="button"
-					accessibilityState={{ selected: isDisliked }}
+			<View className="flex-row items-center gap-2">
+				<PreferenceButton
+					active={isDisliked}
+					tone="peach"
 					accessibilityLabel={`No me gusta ${task.name}`}
-					className={`h-11 w-11 items-center justify-center rounded-full border ${
-						isDisliked ? "border-gray-800 bg-gray-800" : "border-gray-300 bg-white"
-					}`}
+					onPress={() => toggle("dislike")}
 				>
 					<ThumbsDown
 						size={20}
-						color={isDisliked ? "#FFFFFF" : "#9CA3AF"}
-						fill={isDisliked ? "#FFFFFF" : "transparent"}
+						color={INK}
+						fill={isDisliked ? SURFACE : "transparent"}
 					/>
-				</Pressable>
+				</PreferenceButton>
 
-				<Pressable
-					onPress={() => toggle("like")}
-					accessibilityRole="button"
-					accessibilityState={{ selected: isLiked }}
+				<PreferenceButton
+					active={isLiked}
+					tone="mint"
 					accessibilityLabel={`Me gusta ${task.name}`}
-					className={`h-11 w-11 items-center justify-center rounded-full border ${
-						isLiked ? "bg-white" : "border-gray-300 bg-white"
-					}`}
-					style={isLiked ? { borderColor: BLUE, borderWidth: 2 } : undefined}
+					onPress={() => toggle("like")}
 				>
 					<ThumbsUp
 						size={20}
-						color={isLiked ? BLUE : "#9CA3AF"}
-						fill={isLiked ? BLUE : "transparent"}
+						color={INK}
+						fill={isLiked ? SURFACE : "transparent"}
 					/>
-				</Pressable>
+				</PreferenceButton>
 			</View>
 		</View>
+	);
+}
+
+function PreferenceButton({
+	active,
+	tone,
+	accessibilityLabel,
+	onPress,
+	children,
+}: {
+	active: boolean;
+	tone: "mint" | "peach";
+	accessibilityLabel: string;
+	onPress: () => void;
+	children: React.ReactNode;
+}) {
+	return (
+		<Pressable
+			onPress={onPress}
+			accessibilityRole="button"
+			accessibilityState={{ selected: active }}
+			accessibilityLabel={accessibilityLabel}
+			className="h-11 w-11 items-center justify-center rounded-xl"
+			style={({ pressed }) => [
+				brutalBox({ bg: active ? FILLS[tone] : SURFACE, offset: active ? 0 : 3 }),
+				active ? { transform: [{ translateX: 2 }, { translateY: 2 }] } : pressedShift(pressed, 3),
+			]}
+		>
+			{children}
+		</Pressable>
 	);
 }
