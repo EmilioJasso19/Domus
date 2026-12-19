@@ -11,6 +11,10 @@ import { UserHomeRoleModule } from '@/user-home-role/user-home-role.module';
 import { RefreshToken } from './entities/refresh-token.entity';
 import { PasswordResetCode } from './entities/password-reset-code.entity';
 
+import { LegalController } from '@/legal/legal.controller';
+import { LegalService } from '@/legal/legal.service';
+import { LegalAcceptance } from '@/legal/legal-acceptance.entity';
+
 @Module({
   imports: [
     UsersModule,
@@ -26,10 +30,10 @@ import { PasswordResetCode } from './entities/password-reset-code.entity';
       },
     }),
     UserHomeRoleModule,
-    TypeOrmModule.forFeature([RefreshToken, PasswordResetCode]),
+    TypeOrmModule.forFeature([RefreshToken, PasswordResetCode, LegalAcceptance]),
   ],
-  controllers: [AuthController],
-  providers: [AuthService, JwtStrategy, AuthCron],
+  controllers: [AuthController, LegalController],
+  providers: [LegalService, AuthService, JwtStrategy, AuthCron],
   exports: [AuthService],
 })
 export class AuthModule {}

@@ -4,6 +4,14 @@ import { In, LessThan } from 'typeorm';
 import { DeviceTokensService } from './device-tokens.service';
 import { DeviceTokens } from './entities/device-tokens.entity';
 
+jest.mock('@/legal/documents', () => ({
+  documentIds: ['privacy', 'terms'],
+  documents: {
+    privacy: { published: true, version: 'p' },
+    terms: { published: true, version: 't' },
+  },
+}));
+
 describe('DeviceTokensService', () => {
   let service: DeviceTokensService;
 
@@ -18,8 +26,13 @@ describe('DeviceTokensService', () => {
     createQueryBuilder: jest.fn(() => deleteQb),
     upsert: jest.fn(),
   };
+  const recipientsQuery = {
+    where: jest.fn().mockReturnThis(),
+    innerJoin: jest.fn().mockReturnThis(),
+    getMany: jest.fn().mockResolvedValue([]),
+  };
   const repo = {
-    find: jest.fn(),
+    createQueryBuilder: jest.fn(() => recipientsQuery),
     update: jest.fn(),
     delete: jest.fn(),
     manager: {
@@ -51,23 +64,26 @@ describe('DeviceTokensService', () => {
   });
 
   it('findByUserIds resolves every recipient in a single query', async () => {
-    repo.find.mockResolvedValue([]);
     await service.findByUserIds(['7', '9']);
-    expect(repo.find).toHaveBeenCalledTimes(1);
-    expect(repo.find).toHaveBeenCalledWith({
-      where: { user_id: In(['7', '9']) },
-    });
+    expect(recipientsQuery.where).toHaveBeenCalledWith(
+      'device.user_id IN (:...userIds)',
+      { userIds: ['7', '9'] },
+    );
+    expect(recipientsQuery.innerJoin).toHaveBeenCalledTimes(2);
+    expect(recipientsQuery.getMany).toHaveBeenCalledTimes(1);
   });
 
   it('findByUserIds short-circuits on an empty list', async () => {
     await expect(service.findByUserIds([])).resolves.toEqual([]);
-    expect(repo.find).not.toHaveBeenCalled();
+    expect(repo.createQueryBuilder).not.toHaveBeenCalled();
   });
 
   it('findByUserId delegates to findByUserIds', async () => {
-    repo.find.mockResolvedValue([]);
     await service.findByUserId('7');
-    expect(repo.find).toHaveBeenCalledWith({ where: { user_id: In(['7']) } });
+    expect(recipientsQuery.where).toHaveBeenCalledWith(
+      'device.user_id IN (:...userIds)',
+      { userIds: ['7'] },
+    );
   });
 
   it('registerOrTouch evicts the token from other devices/users first', async () => {

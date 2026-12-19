@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { AuthService } from './auth.service';
+import { LegalService } from '@/legal/legal.service';
 import { UsersService } from '@/users/users.service';
 import { UserHomeRoleService } from '@/user-home-role/user-home-role.service';
 import { JwtService } from '@nestjs/jwt';
@@ -17,6 +18,9 @@ import {
 import * as argon2 from 'argon2';
 
 jest.mock('argon2');
+jest.mock('@/legal/documents', () => ({
+  documents: { privacy: { published: true }, terms: { published: true } },
+}));
 
 const mockUser = {
   id: 1,
@@ -83,6 +87,10 @@ describe('AuthService', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
+        {
+          provide: LegalService,
+          useValue: { pending: jest.fn().mockResolvedValue('privacy') },
+        },
         AuthService,
         { provide: UsersService, useValue: mockUsersService },
         { provide: JwtService, useValue: mockJwtService },
@@ -122,6 +130,7 @@ describe('AuthService', () => {
       mockUsersService.create.mockResolvedValue(mockUser);
 
       const signUpDto = {
+        adult_confirmed: true,
         name: 'Emilio',
         paternal_surname: 'Jasso',
         email: 'emilio@example.com',
@@ -130,7 +139,12 @@ describe('AuthService', () => {
 
       const result = await service.signUp(signUpDto);
 
-      expect(mockUsersService.create).toHaveBeenCalledWith(signUpDto);
+      expect(mockUsersService.create).toHaveBeenCalledWith({
+        name: signUpDto.name,
+        paternal_surname: signUpDto.paternal_surname,
+        email: signUpDto.email,
+        password: signUpDto.password,
+      });
       expect(result).toHaveProperty('access_token', 'mock_jwt_token');
       expect(result).toHaveProperty('refresh_token');
       expect(typeof result.refresh_token).toBe('string');
@@ -155,6 +169,7 @@ describe('AuthService', () => {
 
       await expect(
         service.signUp({
+          adult_confirmed: true,
           name: 'Emilio',
           paternal_surname: 'Jasso',
           email: 'emilio@example.com',
@@ -170,6 +185,7 @@ describe('AuthService', () => {
 
       await expect(
         service.signUp({
+          adult_confirmed: true,
           name: 'Emilio',
           paternal_surname: 'Jasso',
           email: 'emilio@example.com',
@@ -188,6 +204,7 @@ describe('AuthService', () => {
 
       await expect(
         service.signUp({
+          adult_confirmed: true,
           name: 'Emilio',
           paternal_surname: 'Jasso',
           email: 'emilio@example.com',
@@ -203,6 +220,7 @@ describe('AuthService', () => {
 
       await expect(
         service.signUp({
+          adult_confirmed: true,
           name: 'Emilio',
           paternal_surname: 'Jasso',
           email: 'emilio@example.com',
@@ -221,6 +239,7 @@ describe('AuthService', () => {
 
       await expect(
         service.signUp({
+          adult_confirmed: true,
           name: '',
           paternal_surname: 'Jasso',
           email: 'emilio@example.com',
@@ -239,6 +258,7 @@ describe('AuthService', () => {
 
       await expect(
         service.signUp({
+          adult_confirmed: true,
           name: 'Emilio',
           paternal_surname: 'Jasso',
           email: 'noesuncorreo',
@@ -264,6 +284,9 @@ describe('AuthService', () => {
       expect(mockUsersService.findByEmail).toHaveBeenCalledWith(
         signInDto.email,
       );
+      expect(result.pending_document).toBe('privacy');
+      expect(result.households).toEqual([]);
+      expect(mockUserHomeRoleService.findAll).not.toHaveBeenCalled();
       expect(argon2.verify).toHaveBeenCalledWith(
         mockUser.password,
         signInDto.password,

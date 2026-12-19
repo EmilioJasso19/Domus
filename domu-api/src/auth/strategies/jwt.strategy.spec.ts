@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { UnauthorizedException } from '@nestjs/common';
 import { JwtStrategy } from './jwt.strategy';
+import { LegalService } from '@/legal/legal.service';
 import { UsersService } from '@/users/users.service';
 
 const mockUsersService = {
@@ -17,6 +18,10 @@ describe('JwtStrategy', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
+        {
+          provide: LegalService,
+          useValue: { pending: jest.fn().mockResolvedValue('privacy') },
+        },
         JwtStrategy,
         { provide: UsersService, useValue: mockUsersService },
       ],
@@ -44,7 +49,11 @@ describe('JwtStrategy', () => {
     });
 
     expect(mockUsersService.findOne).toHaveBeenCalledWith('1');
-    expect(result).toEqual({ id: '1', email: 'emilio@example.com' });
+    expect(result).toEqual({
+      id: '1',
+      email: 'emilio@example.com',
+      pending_document: 'privacy',
+    });
   });
 
   it('lanza UnauthorizedException si el usuario ya no existe', async () => {

@@ -421,3 +421,11 @@ When uncertain:
 * inspect the existing implementation first
 * prefer consistency over novelty
 * prefer explicit code over clever abstractions
+
+## Documentos legales y acceso
+
+La app y la landing pueden consultar `GET /legal/documents` sin iniciar sesión. La fuente editable está en `src/legal/documentos.json`. El objeto `responsable` se muestra en ambos textos, también en el aviso simplificado del registro. Completar el nombre y domicilio en ese bloque habilita la publicación al desplegar la API. El registro requiere `adult_confirmed: true`. La declaración de mayoría de edad también forma parte de la versión de los términos que acepta cada usuario. La respuesta de documentos incluye el texto, su estado de publicación y la huella SHA-256 de cada versión. Al cambiar un texto, conserva su revisión anterior en el historial del repositorio y comunica la actualización por correo antes de exigir la nueva aceptación.
+
+El registro y el login devuelven `pending_document` con `privacy`, `terms` o `null`. La app también consulta `GET /legal/status` con el JWT al restaurar una sesión. Los hogares y sus códigos solo se entregan cuando ambas versiones están aceptadas. Las rutas privadas del producto responden con HTTP 403 y `code: LEGAL_ACCEPTANCE_REQUIRED` si queda un documento pendiente.
+
+`POST /legal/acceptances` recibe `document` y la `version` mostrada. La cuenta proviene del JWT y la fecha la asigna PostgreSQL. Repetir una aceptación conserva la fecha original. El servidor devuelve el nuevo `pending_document` o HTTP 409 si hace falta recargar el documento o aceptar primero el aviso. El registro de aceptaciones empieza vacío también para cuentas existentes.

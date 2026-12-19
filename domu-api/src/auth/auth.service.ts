@@ -3,6 +3,7 @@ import {
   Injectable,
   Logger,
   UnauthorizedException,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, LessThan, Repository } from 'typeorm';
@@ -24,6 +25,8 @@ import { RequestResetPasswordDto } from './dto/request-reset-password.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
 import { PasswordResetCode } from './entities/password-reset-code.entity';
 import { MailService } from '@/common/mail/mail.service';
+import { documents } from '@/legal/documents';
+import { LegalService } from '@/legal/legal.service';
 
 const REFRESH_TOKEN_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 días
 const RESET_CODE_TTL_MS = 15 * 60 * 1000; // 15 minutos
@@ -63,6 +66,7 @@ export class AuthService {
   private readonly logger = new Logger(AuthService.name);
 
   constructor(
+    private readonly legal: LegalService,
     private readonly usersService: UsersService,
     private readonly jwtService: JwtService,
     private readonly userHomeRoleService: UserHomeRoleService,
@@ -99,7 +103,10 @@ export class AuthService {
       throw new UnauthorizedException('Credenciales inválidas');
     }
 
-    const households = await this.userHomeRoleService.findAll(user.id);
+    const pending_document = await this.legal.pending(user.id);
+    const households = pending_document
+      ? []
+      : await this.userHomeRoleService.findAll(user.id);
 
     return {
       access_token: this.signAccessToken(user.id, user.email),
@@ -109,6 +116,7 @@ export class AuthService {
         email: user.email,
         name: user.name,
       },
+      pending_document,
       households: households.map((h) => ({
         id: h.home.id,
         name: h.home.name,
@@ -119,7 +127,25 @@ export class AuthService {
   }
 
   async signUp(signUpDto: SignUpDto) {
-    const user = await this.usersService.create(signUpDto);
+    if (!documents.privacy.published || !documents.terms.published) {
+      throw new ServiceUnavailableException(
+        'El registro estará disponible cuando se publiquen los documentos legales.',
+      );
+    }
+    const {
+      name,
+      paternal_surname,
+      maternal_surname,
+      email,
+      password: plainPassword,
+    } = signUpDto;
+    const user = await this.usersService.create({
+      name,
+      paternal_surname,
+      maternal_surname,
+      email,
+      password: plainPassword,
+    });
 
     const { password, ...userWithoutPassword } = user;
 
@@ -127,6 +153,7 @@ export class AuthService {
       access_token: this.signAccessToken(user.id, user.email),
       refresh_token: await this.issueRefreshToken(user.id),
       user: userWithoutPassword,
+      pending_document: 'privacy' as const,
     };
   }
 

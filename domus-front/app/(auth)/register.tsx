@@ -3,10 +3,12 @@ import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 
+import { PublicLegalDocuments } from "@/components/auth/legal-documents";
 import { Button } from '@/components/ui/button';
 import { Notice } from '@/components/ui/notice';
 import { ScreenHeader } from '@/components/ui/screen-header';
 import { BACKGROUND, BLUE, brutalBox, FILLS, OUTLINE, SUCCESS, TONES } from '@/constants/colors';
+import { useLegalDocuments } from "@/hooks/use-legal-documents";
 
 import InputField from '../../components/ui/input-field';
 import { type RegisterForm, registerSchema, useAuthStore } from '../../store/auth-store';
@@ -36,9 +38,11 @@ const STRENGTH_CONFIG = [
 
 export default function RegisterScreen() {
   const router = useRouter();
+  const legal = useLegalDocuments();
   const { register, isLoading, error, clearError } = useAuthStore();
 
   const [form, setForm] = useState<RegisterForm>({
+    adult_confirmed: false,
     name: '',
     paternal_surname: '',
     maternal_surname: '',
@@ -115,6 +119,21 @@ export default function RegisterScreen() {
 
         {/* Global error */}
         {error && <Notice message={error} className="mb-4" />}
+
+        <PublicLegalDocuments state={legal} />
+
+        <Pressable
+          accessibilityRole="checkbox"
+          accessibilityState={{ checked: form.adult_confirmed }}
+          accessibilityLabel="Declaro que tengo 18 años o más"
+          onPress={() => setForm((prev) => ({ ...prev, adult_confirmed: !prev.adult_confirmed }))}
+          className="mb-4 min-h-[48px] flex-row items-center gap-3"
+        >
+          <View className="h-7 w-7 items-center justify-center rounded-md" style={brutalBox({ bg: form.adult_confirmed ? FILLS.mint : '#FFFFFF', offset: 0 })}>
+            <Text className="font-nunito-black text-ink">{form.adult_confirmed ? '✓' : ''}</Text>
+          </View>
+          <Text className="flex-1 text-base font-nunito-bold text-ink">Declaro que tengo 18 años o más</Text>
+        </Pressable>
 
         {/* Nombre */}
         <InputField
@@ -210,8 +229,13 @@ export default function RegisterScreen() {
           </View>
         )}
 
+        {legal.documents && (!legal.documents.privacy.published || !legal.documents.terms.published) && (
+          <Notice tone="info" message="El registro estará disponible cuando se publiquen ambos documentos." />
+        )}
+
         {/* Submit */}
         <Button
+          disabled={!form.adult_confirmed || !legal.documents?.privacy.published || !legal.documents.terms.published}
           label="Continuar"
           onPress={handleSubmit}
           loading={isLoading}

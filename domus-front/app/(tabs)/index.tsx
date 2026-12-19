@@ -4,7 +4,7 @@ import {
 	BottomSheetTextInput,
 	BottomSheetView,
 } from "@gorhom/bottom-sheet";
-import {  useLocalSearchParams,useRouter } from "expo-router";
+import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 import { ChevronRight, Home as HomeIcon, KeyRound, Users } from "lucide-react-native";
 import { type ReactNode, useCallback, useRef, useState } from "react";
 import {
@@ -50,7 +50,7 @@ export default function SetupHouseholdScreen() {
 	const router = useRouter();
 	const sheetRef = useRef<BottomSheetModal>(null);
 	const { user } = useAuthStore();
-	const { selectHome, refreshHomes } = useHomeStore();
+	const { households, selectHome, refreshHomes } = useHomeStore();
 
 	const [mode, setMode] = useState<SheetMode>(initialMode === "join" ? "join" : "create");
 	const [value, setValue] = useState("");
@@ -138,6 +138,8 @@ export default function SetupHouseholdScreen() {
 	};
 
 	const isCreate = mode === "create";
+
+	if (households.length > 0 && !initialMode) return <Redirect href="/home" />;
 
 	if (!user) {
 		return (

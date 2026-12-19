@@ -11,7 +11,7 @@ import { AuthService } from './auth.service';
 import { SignInDto } from './dto/sign-in.dto';
 import { SignUpDto } from './dto/sign-up.dto';
 import { RefreshDto } from './dto/refresh.dto';
-import { JwtAuthGuard } from './guards/jwt-auth.guard';
+import { SessionGuard } from './guards/jwt-auth.guard';
 import { AuthUser } from './decorators/auth-user.decorators';
 import type { AuthenticatedUser } from './decorators/auth-user.decorators';
 import { RequestResetPasswordDto } from './dto/request-reset-password.dto';
@@ -41,7 +41,7 @@ export class AuthController {
     return this.authService.refreshTokens(refreshDto.refresh_token);
   }
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(SessionGuard)
   @HttpCode(HttpStatus.OK)
   @Post('logout')
   logout(@AuthUser() user: AuthenticatedUser) {

@@ -1,0 +1,120 @@
+{
+  "responsable": {
+    "nombre": "Andrés Emilio Jasso López",
+    "domicilio": "Los Naranjos 209, La Sabana, Las Choapas, Veracruz, México",
+    "correo": "emiliojassodev@gmail.com"
+  },
+  "privacy": {
+    "title": "Aviso de privacidad de Domus",
+    "summary": "Usamos nombre, apellidos, correo, contraseña, declaración de mayoría de edad y registro de aceptaciones para gestionar tu cuenta. Tu rol, horarios, preferencias y actividad permiten repartir tareas y mostrar su avance al hogar. Con tu permiso usamos identificadores del dispositivo para enviarte notificaciones. No solicitamos datos sensibles. Para limitar el uso o divulgación de tus datos, escribe al correo indicado.",
+    "sections": [
+      {
+        "heading": "Tu cuenta y su seguridad",
+        "text": "Domus utiliza tu nombre, apellido paterno, apellido materno si lo proporcionas, correo electrónico y credenciales para crear tu cuenta, identificarte y permitirte iniciar sesión. La contraseña se almacena como una huella criptográfica. Cuando pides recuperar el acceso, se utiliza tu correo para enviarte un código temporal. Domus registra el identificador de tu cuenta, la versión de cada documento que aceptaste y la fecha y hora de la aceptación. Los formularios de Domus no solicitan datos personales sensibles ni financieros."
+      },
+      {
+        "heading": "Participación familiar y datos de menores",
+        "text": "Las cuentas se abren a nombre de personas adultas, que declaran tener al menos 18 años. No se solicita fecha de nacimiento ni identificación para registrarse. La familia puede coordinar tareas a través de la cuenta de la persona adulta. Evita identificar a niñas, niños o adolescentes en nombres, descripciones u horarios. Si alguien incorporó datos de una persona menor, su madre, padre o tutor puede escribir al correo de privacidad para solicitar atención y, en su caso, su cancelación. Se pedirá acreditar la representación cuando corresponda."
+      },
+      {
+        "heading": "La información que compartes con tu hogar",
+        "text": "Cuando creas un hogar o te unes con un código de invitación, Domus registra tu pertenencia, tu rol y tu fecha de incorporación. Las personas que integran ese hogar pueden consultar los nombres y apellidos de sus integrantes, sus roles, las tareas compartidas, sus responsables y la actividad de cumplimiento. Ten en cuenta esa audiencia al escribir el nombre de tu hogar, los títulos y las descripciones de tus tareas. Evita incluir datos de salud, creencias u otros detalles íntimos tuyos o de otras personas."
+      },
+      {
+        "heading": "Cómo se asignan las tareas",
+        "text": "Domus utiliza los horarios de indisponibilidad que registras, tus preferencias por tarea, las tareas pendientes, las asignaciones recientes y el historial de cumplimiento para distribuir el trabajo entre los integrantes disponibles. También utiliza las tareas completadas para calcular puntos y mostrar el progreso del hogar. Puedes modificar tus preferencias y tus horarios desde tu perfil."
+      },
+      {
+        "heading": "Notificaciones en tu dispositivo",
+        "text": "Si permites las notificaciones, Domus utiliza un identificador de instalación, la plataforma del dispositivo, un token de entrega y fechas de actividad para enviarte recordatorios y novedades de tu hogar. El aviso que aparece en pantalla puede incluir información de tareas o del hogar. Puedes desactivar las notificaciones en los ajustes del sistema y seguir utilizando las funciones del hogar."
+      },
+      {
+        "heading": "Servicios que intervienen en la operación",
+        "text": "La persona responsable aloja el servicio y su base de datos en un servidor de Hetzner y gestiona los despliegues con Dokploy. Para enviar correos, Domus utiliza Resend, que procesa la dirección del destinatario y el contenido del mensaje, por ejemplo, un código de recuperación o un aviso de cambio legal. Si habilitas las notificaciones, Expo y los servicios de Apple o Google, según el dispositivo, utilizan el token de tu instalación para entregar el contenido del aviso. Discord recibe alertas técnicas para detectar fallas, con el contexto y el mensaje del error. Estos servicios pueden tratar información fuera de México."
+      },
+      {
+        "heading": "Destinatarios y transferencias",
+        "text": "Al unirte a un hogar autorizas que sus integrantes vean los datos de colaboración descritos en este aviso, como tu nombre y tus asignaciones. Puedes evitar compartirlos con un hogar si no te unes, o dejar de compartir actividad futura al salir. Además de las personas de tu hogar y de los proveedores descritos, Domus no comunica tus datos a otros destinatarios por iniciativa propia. Podrá atender un requerimiento fundado de autoridad competente u otro supuesto previsto por la ley. Si en el futuro se propone una transferencia que requiera tu consentimiento, se te informará su destinatario y finalidad y podrás aceptarla o rechazarla por separado."
+      },
+      {
+        "heading": "Publicidad, análisis y página informativa",
+        "text": "Actualmente el servicio es gratuito y no utiliza tus datos para anuncios, para la tesis ni para analizar tu comportamiento con fines de desarrollo de producto. Si se incorpora alguno de estos usos, Domus explicará qué datos utilizará, con qué finalidad y con quién se compartirán antes de iniciar el tratamiento. Cuando se requiera, te pedirá una autorización separada. Puedes rechazar finalidades opcionales y seguir usando el servicio. La página de presentación de Domus no recaba datos personales ni utiliza cookies ni herramientas de analítica."
+      },
+      {
+        "heading": "Eliminar tu cuenta y conservar el historial compartido",
+        "text": "Puedes solicitar la baja en el correo de contacto que aparece al inicio, incluso si ya no puedes entrar a la app. La app sustituye tu nombre y correo en el registro de usuario, retira tus membresías y elimina los registros de dispositivos y los tokens de renovación de sesión. En los hogares que continúan activos puede permanecer el historial compartido, incluido el texto que tú u otras personas escribieron en las tareas. Domus actualmente no genera copias de respaldo de la base de datos. Los datos identificables se conservan mientras sean necesarios para el servicio y, en su caso, para atender obligaciones o responsabilidades legales. Cuando proceda la cancelación de datos personales, se bloquearán durante el plazo legal aplicable y después se suprimirán."
+      },
+      {
+        "heading": "Tus derechos sobre los datos",
+        "text": "Los derechos de acceso, rectificación, cancelación y oposición se conocen como derechos ARCO. Puedes pedir acceso a tus datos, corregir los que sean inexactos, solicitar su cancelación u oponerte al tratamiento en los casos previstos por la ley. También puedes pedir que se limite su uso o divulgación y revocar tu consentimiento. La revocación surte efectos hacia el futuro. Si los datos son indispensables para una función, dejar de tratarlos puede impedir su prestación."
+      },
+      {
+        "heading": "Qué debe contener una solicitud ARCO",
+        "text": "Envía tu solicitud al correo de la persona responsable. Indica tu nombre, un medio para recibir la respuesta, el derecho que deseas ejercer y cualquier información que ayude a localizar tus datos. Para rectificación, cancelación u oposición, identifica también los datos de que se trata. Acredita tu identidad y, si actúas por otra persona, tu identidad y representación. Para corregir datos, señala el cambio y aporta la documentación que lo sustente. Domus comunicará su determinación en un máximo de veinte días hábiles desde la recepción y, si procede, la hará efectiva en los quince días hábiles siguientes a la respuesta. Cada plazo puede ampliarse una vez por un periodo igual cuando las circunstancias lo justifiquen. El ejercicio es gratuito, salvo los costos de envío, reproducción o certificación que permita la ley. Si no recibes respuesta o discrepas de ella, puedes solicitar la protección de tus derechos ante la Secretaría Anticorrupción y Buen Gobierno. Para revocar el consentimiento o limitar el uso o divulgación, escribe al mismo correo e indica qué uso deseas detener y cómo contactarte. Se verificará tu identidad y se te comunicará por ese medio el alcance de la medida."
+      },
+      {
+        "heading": "Cambios al aviso",
+        "text": "Domus comunicará los cambios al correo registrado en tu cuenta. La app mostrará la versión vigente y solicitará que la revises y aceptes antes de volver a entrar al hogar. Puedes consultar el aviso integral desde el registro y el inicio de sesión."
+      }
+    ]
+  },
+  "terms": {
+    "title": "Términos y condiciones de uso de Domus",
+    "sections": [
+      {
+        "heading": "El servicio",
+        "text": "Domus es una aplicación gratuita para organizar las tareas domésticas de quienes comparten un hogar. Permite crear o integrar hogares, distribuir tareas, registrar su cumplimiento y consultar la actividad del grupo. Cada hogar decide cómo organizarse y comprueba que las asignaciones y los horarios sean adecuados para sus integrantes."
+      },
+      {
+        "heading": "Quién puede tener una cuenta",
+        "text": "Debes tener al menos 18 años y utilizar tu propia cuenta. Al aceptar estos términos declaras que cumples esa condición. Puedes organizar tareas para hacer en familia y explicarlas en casa. En esta versión, las cuentas, los perfiles y las asignaciones a integrantes corresponden a personas adultas. No abras una cuenta a nombre de una persona menor ni incluyas información que la identifique en el hogar o en las tareas."
+      },
+      {
+        "heading": "Aceptación",
+        "text": "Puedes leer estos términos antes de registrarte. Para entrar a las funciones del hogar debes aceptar el aviso de privacidad y estos términos mediante acciones separadas. Domus registra tu decisión y la versión de cada documento. Si decides salir antes de terminar, podrás retomar el documento pendiente la próxima vez que inicies sesión."
+      },
+      {
+        "heading": "Tu cuenta y las invitaciones",
+        "text": "Utiliza una cuenta propia y un correo al que tengas acceso. Mantén en privado tu contraseña y los códigos de recuperación. Comparte el código de invitación de tu hogar únicamente con las personas que quieras incorporar. Quien se una tendrá acceso a la información compartida del grupo. Las personas con permisos de administración pueden gestionar integrantes, roles y códigos de invitación."
+      },
+      {
+        "heading": "Tareas y convivencia",
+        "text": "La asignación automática toma en cuenta la disponibilidad, las preferencias y las cargas recientes. Los integrantes pueden revisar las asignaciones y utilizar las opciones de su rol para ajustarlas. Al escribir tareas o enviar invitaciones, respeta la privacidad y los derechos de otras personas. Usa solo contenido que estés autorizado a compartir. Evita publicar contraseñas, datos de salud o información íntima en los campos compartidos."
+      },
+      {
+        "heading": "Notificaciones",
+        "text": "Puedes activar o desactivar las notificaciones en los ajustes de tu dispositivo. La entrega de un recordatorio depende de la conexión, de los permisos y del sistema del dispositivo. Puedes consultar tus tareas y horarios directamente en la app."
+      },
+      {
+        "heading": "Salir del hogar o eliminar la cuenta",
+        "text": "Cerrar sesión conserva tu cuenta. Para dejar de compartir un hogar, utiliza la opción de salir. Si eres la única persona administradora, puede ser necesario designar a otra antes de salir. Puedes solicitar la baja de tu cuenta por el correo de contacto que aparece al inicio, incluso después de cerrar sesión. Si el hogar sigue activo, sus integrantes conservan las tareas compartidas y su historial. Si eres su único integrante y eliminas tu cuenta, el hogar se elimina."
+      },
+      {
+        "heading": "Cambios y contacto",
+        "text": "Recibirás en el correo registrado las modificaciones a estos términos y al aviso de privacidad. La app te mostrará el documento actualizado para que decidas si lo aceptas. Si prefieres dejar de utilizar Domus, puedes cerrar sesión y solicitar la baja. Para dudas sobre el servicio o para presentar una reclamación, utiliza el correo de contacto de la persona responsable."
+      },
+      {
+        "heading": "Ley aplicable y derechos",
+        "text": "Estos términos se interpretan conforme a las leyes mexicanas aplicables. Conservas el derecho de acudir a las autoridades competentes y, cuando exista una relación de consumo, de presentar una reclamación ante la Procuraduría Federal del Consumidor. La aceptación electrónica respeta los derechos irrenunciables que la ley te reconoce."
+      }
+    ]
+  },
+  "fundamento": [
+    {
+      "referencia": "Ley Federal de Protección de Datos Personales en Posesión de los Particulares, artículos 5 a 16, 18 a 36 y 40",
+      "url": "https://www.diputados.gob.mx/LeyesBiblio/pdf/LFPDPPP.pdf"
+    },
+    {
+      "referencia": "Código Civil Federal, artículos 424, 425, 646 y 1803",
+      "url": "https://www.diputados.gob.mx/LeyesBiblio/pdf/CCF.pdf"
+    },
+    {
+      "referencia": "Ley General de los Derechos de Niñas, Niños y Adolescentes, artículo 76",
+      "url": "https://www.diputados.gob.mx/LeyesBiblio/pdf/LGDNNA.pdf"
+    },
+    {
+      "referencia": "Ley Federal de Protección al Consumidor, artículos 1 y 76 Bis, cuando exista una relación de consumo",
+      "url": "https://www.diputados.gob.mx/LeyesBiblio/pdf/LFPC.pdf"
+    }
+  ]
+}

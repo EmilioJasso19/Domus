@@ -70,6 +70,11 @@ export async function ensureAndroidChannelsAsync(): Promise<void> {
 let lastRegisteredToken: string | null = null;
 let lastRegisteredAt = 0;
 
+export function resetPushRegistration() {
+	lastRegisteredToken = null;
+	lastRegisteredAt = 0;
+}
+
 const HEARTBEAT_INTERVAL_MS = 6 * 60 * 60 * 1000; // 6 h
 
 // Pide permiso (si hace falta), obtiene el Expo push token del dispositivo
@@ -121,12 +126,12 @@ export async function registerForPushNotificationsAsync(): Promise<
 // Debe llamarse ANTES de borrar el JWT, porque la petición va autenticada.
 export async function unregisterForPushNotificationsAsync(): Promise<void> {
 	try {
+		if ((await Notifications.getPermissionsAsync()).status !== "granted") return;
 		const token = await Notifications.getExpoPushTokenAsync({ projectId });
 		await unregisterDeviceToken(token.data);
 	} catch (err) {
 		console.error("[push] no se pudo desregistrar el token de push:", err);
 	} finally {
-		lastRegisteredToken = null;
-		lastRegisteredAt = 0;
+		resetPushRegistration();
 	}
 }

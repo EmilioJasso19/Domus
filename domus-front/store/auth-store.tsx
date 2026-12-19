@@ -1,10 +1,11 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { router } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import { z } from "zod";
 import { create } from "zustand";
 
-import { unregisterForPushNotificationsAsync } from "@/utils/push-notifications";
+import { type DocumentId, getLegalStatus, type LegalStatus } from "@/api/legal";
+import type { Household } from "@/constants/types";
+import { resetPushRegistration, unregisterForPushNotificationsAsync } from "@/utils/push-notifications";
 
 import axios from "../api/axios";
 import { useHomeStore } from "./home-store";
@@ -22,6 +23,7 @@ const newPasswordSchema = z
 	.regex(/[^A-Za-z0-9]/, "Debe contener al menos un símbolo");
 
 export const registerSchema = z.object({
+	adult_confirmed: z.boolean().refine((value) => value, "Las cuentas son para personas de 18 años o más."),
 	name: z
 		.string()
 		.min(2, "El nombre debe tener al menos 2 caracteres")
@@ -75,6 +77,10 @@ export type LoginForm = z.infer<typeof loginSchema>;
 const LOGOUT_UNREGISTER_TIMEOUT_MS = 3000;
 
 interface AuthState {
+	pendingDocument: DocumentId | null;
+	restoreFailed: boolean;
+	clearSession: (message?: string) => Promise<void>;
+	applyLegalStatus: (status: LegalStatus) => Promise<void>;
 	token: string | null;
 	isHydrated: boolean;
 	user: {
@@ -94,41 +100,82 @@ interface AuthState {
 	clearError: () => void;
 }
 
-export const useAuthStore = create<AuthState>((set) => ({
+interface SessionResponse extends LegalStatus {
+	access_token: string;
+	refresh_token: string;
+	user: NonNullable<AuthState["user"]>;
+	households?: Household[];
+}
+
+async function persistSession(session: SessionResponse) {
+	if (![null, "privacy", "terms"].includes(session.pending_document)) {
+		throw new Error("No se pudo verificar la versión de los documentos.");
+	}
+	await SecureStore.setItemAsync("token", session.access_token);
+	await SecureStore.setItemAsync("refresh_token", session.refresh_token);
+	await AsyncStorage.setItem("user", JSON.stringify(session.user));
+	await useHomeStore.getState().setHouseholds(session.households ?? []);
+	return { token: session.access_token, user: session.user, pendingDocument: session.pending_document };
+}
+
+export const useAuthStore = create<AuthState>((set, get) => ({
 	token: null,
 	isHydrated: false,
 	user: null,
 	isLoading: false,
 	error: null,
+	pendingDocument: null,
+	restoreFailed: false,
+
+	clearSession: async (message) => {
+		resetPushRegistration();
+		try {
+			await Promise.all([
+				SecureStore.deleteItemAsync("token"),
+				SecureStore.deleteItemAsync("refresh_token"),
+				AsyncStorage.removeItem("user"),
+				useHomeStore.getState().clearHouseholds(),
+			]);
+		} finally {
+			set({ token: null, user: null, pendingDocument: null, restoreFailed: false, error: message ?? null });
+		}
+	},
 
 	loadToken: async () => {
-		const [token, userRaw] = await Promise.all([
-			SecureStore.getItemAsync("token"),
-			AsyncStorage.getItem("user"),
-		]);
-		set({
-			token,
-			user: userRaw ? JSON.parse(userRaw) : null,
-		});
-		// Rehidratar hogares desde el home-store
-		await useHomeStore.getState().loadHouseholds();
-		set({ isHydrated: true });
+		set({ isHydrated: false, restoreFailed: false });
+		try {
+			const token = await SecureStore.getItemAsync("token");
+			if (!token) return;
+			const status = await getLegalStatus();
+			if (status.pending_document !== null) {
+				await get().clearSession("Inicia sesión para revisar los documentos pendientes.");
+				return;
+			}
+			const userRaw = await AsyncStorage.getItem("user");
+			if (!userRaw) {
+				await get().clearSession();
+				return;
+			}
+			await useHomeStore.getState().loadHouseholds();
+			set({ token, user: JSON.parse(userRaw), pendingDocument: null });
+		} catch {
+			if (await SecureStore.getItemAsync("token")) set({ restoreFailed: true });
+		} finally {
+			set({ isHydrated: true });
+		}
+	},
+
+	applyLegalStatus: async ({ pending_document }) => {
+		const session = get().token;
+		if (pending_document === null) await useHomeStore.getState().refreshHomes();
+		if (get().token === session) set({ pendingDocument: pending_document });
 	},
 
 	login: async (data) => {
 		set({ isLoading: true, error: null });
 		try {
-			const response = await axios.post("/auth/login", data);
-
-			const { access_token, refresh_token, user, households } = response.data;
-			await SecureStore.setItemAsync("token", access_token);
-			await SecureStore.setItemAsync("refresh_token", refresh_token);
-			await AsyncStorage.setItem("user", JSON.stringify(user));
-			set({ token: access_token, user });
-
-			// Delegar la responsabilidad de hogares al home-store
-			await useHomeStore.getState().setHouseholds(households ?? []);
-			router.push("/home");
+			const response = await axios.post<SessionResponse>("/auth/login", data);
+			set(await persistSession(response.data));
 		} catch (e: any) {
 			let message = "Algo salió mal. Inténtalo de nuevo.";
 
@@ -158,22 +205,8 @@ export const useAuthStore = create<AuthState>((set) => ({
 	register: async (data) => {
 		set({ isLoading: true, error: null });
 		try {
-			const response = await axios.post("/auth/register", data);
-
-			if (response.status !== 201) {
-				const err = await response.data;
-				set({ error: err.message || "Error al registrar" });
-				throw new Error(err.message || "Error al registrar");
-			}
-
-			const { access_token: token, refresh_token, user } = await response.data;
-			await SecureStore.setItemAsync("token", token);
-			await SecureStore.setItemAsync("refresh_token", refresh_token);
-			await AsyncStorage.setItem("user", JSON.stringify(user));
-			set({ token, user });
-
-			// Un usuario recién registrado no tiene hogares todavía
-			await useHomeStore.getState().setHouseholds([]);
+			const response = await axios.post<SessionResponse>("/auth/register", data);
+			set(await persistSession(response.data));
 		} catch (e: any) {
 			set({ error: e.message });
 		} finally {
@@ -191,12 +224,12 @@ export const useAuthStore = create<AuthState>((set) => ({
 		// agota el plazo, el cierre local sigue adelante y el registro huérfano lo
 		// retira el backend después (al reasignarse el token en el siguiente login
 		// de este dispositivo, o por el cron de dispositivos inactivos).
-		await Promise.race([
-			unregisterForPushNotificationsAsync(),
-			new Promise((resolve) =>
-				setTimeout(resolve, LOGOUT_UNREGISTER_TIMEOUT_MS),
-			),
-		]);
+		if (get().token) {
+			await Promise.race([
+				unregisterForPushNotificationsAsync(),
+				new Promise((resolve) => setTimeout(resolve, LOGOUT_UNREGISTER_TIMEOUT_MS)),
+			]);
+		}
 
 		// Invalida el refresh token en el servidor para que no pueda reusarse.
 		// Mismo tope de tiempo que el desregistro de push: sin red no debe
@@ -213,19 +246,7 @@ export const useAuthStore = create<AuthState>((set) => ({
 			// Falla en silencio: no es crítico para el cierre de sesión local.
 		}
 
-		// El estado local se limpia pase lo que pase: dejar la sesión a medias sería
-		// peor que no haber podido desregistrar el token.
-		try {
-			await SecureStore.deleteItemAsync("token");
-			await SecureStore.deleteItemAsync("refresh_token");
-			await AsyncStorage.removeItem("user");
-			await useHomeStore.getState().clearHouseholds();
-		} catch (e) {
-			console.error("[auth] fallo al limpiar el estado local en logout:", e);
-		} finally {
-			set({ token: null, user: null });
-			router.push("(auth)/login");
-		}
+		await get().clearSession();
 	},
 
 	clearError: () => set({ error: null }),

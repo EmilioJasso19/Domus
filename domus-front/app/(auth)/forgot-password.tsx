@@ -12,15 +12,18 @@ import {
 
 import { passwordResetErrorMessage, requestPasswordReset } from "@/api/auth";
 import { AuthHero } from "@/components/auth/auth-hero";
+import { PublicLegalDocuments } from "@/components/auth/legal-documents";
 import { Button } from "@/components/ui/button";
 import InputField from "@/components/ui/input-field";
 import { Notice } from "@/components/ui/notice";
 import { HeaderIconButton } from "@/components/ui/screen-header";
 import { BACKGROUND, INK, TONES } from "@/constants/colors";
+import { useLegalDocuments } from "@/hooks/use-legal-documents";
 import { forgotPasswordSchema } from "@/store/auth-store";
 
 export default function ForgotPasswordScreen() {
 	const router = useRouter();
+	const legal = useLegalDocuments();
 
 	const [email, setEmail] = useState("");
 	const [fieldError, setFieldError] = useState<string>();
@@ -104,6 +107,7 @@ export default function ForgotPasswordScreen() {
 
 				{/* CTA — zona inferior (thumb zone) */}
 				<View className="gap-3 px-6 pb-8 pt-6">
+					<PublicLegalDocuments state={legal} />
 					<Button label="Enviar código" onPress={handleSubmit} loading={isLoading} />
 
 					<View className="flex-row items-center justify-center">

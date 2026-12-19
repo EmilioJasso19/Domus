@@ -1,4 +1,4 @@
-import { useRouter } from "expo-router";
+import { Link, useRouter } from "expo-router";
 import { useState } from "react";
 import {
 	KeyboardAvoidingView,
@@ -139,6 +139,19 @@ export default function LoginScreen() {
 								Regístrate
 							</Text>
 						</Pressable>
+					</View>
+
+					<View className="flex-row flex-wrap items-center justify-center gap-x-4">
+						{([
+							["privacy", "Aviso de privacidad"],
+							["terms", "Términos y condiciones"],
+						] as const).map(([id, label]) => (
+							<Link key={id} href={{ pathname: "/(auth)/legal-document", params: { id } }} asChild>
+								<Pressable accessibilityRole="link" className="min-h-[44px] justify-center px-1">
+									<Text className="font-nunito-semibold text-sm text-ink-soft underline">{label}</Text>
+								</Pressable>
+							</Link>
+						))}
 					</View>
 				</View>
 			</ScrollView>

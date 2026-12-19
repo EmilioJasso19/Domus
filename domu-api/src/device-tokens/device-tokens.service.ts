@@ -2,6 +2,8 @@ import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { subDays } from 'date-fns';
 import { In, LessThan, Repository } from 'typeorm';
+import { documents, documentIds } from '@/legal/documents';
+import { LegalAcceptance } from '@/legal/legal-acceptance.entity';
 import { DeviceTokens } from './entities/device-tokens.entity';
 
 // Días sin señales tras los que un dispositivo se considera abandonado.
@@ -29,8 +31,24 @@ export class DeviceTokensService {
   // Una sola consulta para todos los destinatarios: el envío de notificaciones
   // resuelve hogares completos y antes hacía una query por usuario (N+1).
   async findByUserIds(userIds: string[]): Promise<DeviceTokens[]> {
-    if (userIds.length === 0) return [];
-    return this.repo.find({ where: { user_id: In(userIds) } });
+    if (
+      userIds.length === 0 ||
+      documentIds.some((id) => !documents[id].published)
+    )
+      return [];
+    const query = this.repo
+      .createQueryBuilder('device')
+      .where('device.user_id IN (:...userIds)', { userIds });
+    // También se filtran los tokens emitidos antes de publicar una versión nueva.
+    for (const id of documentIds) {
+      query.innerJoin(
+        LegalAcceptance,
+        id,
+        `${id}.user_id = device.user_id AND ${id}.document = :${id} AND ${id}.version = :${id}Version`,
+        { [id]: id, [id + 'Version']: documents[id].version },
+      );
+    }
+    return query.getMany();
   }
 
   /**
